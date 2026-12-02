@@ -186,8 +186,7 @@ echo '
    ]
 }
 ' > $CHIPNAME.json; cat $CHIPNAME.json
-docker cp $CHIPNAME.json $container:$dir
-dexec ls -lR $dir
+docker cp $CHIPNAME.json $container:$dir; dexec ls -lR $dir
 
 # Copy the verilog from the staging area to a prebuilt librelane container
 dexec mkdir -p $dir/rtl

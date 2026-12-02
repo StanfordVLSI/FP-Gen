@@ -1,7 +1,5 @@
 TODO
 - see 0notes/sum0.txt
--- zkf
--- mfkiwl
 -- dawson
 
 
@@ -18,3 +16,5 @@ DONE
 - amaranth
 - flopoco
 - fpnew
+-- zkf
+-- mfkiwl

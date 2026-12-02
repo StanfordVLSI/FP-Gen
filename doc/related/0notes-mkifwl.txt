@@ -1,0 +1,16 @@
+https://github.com/mfkiwl/Bfloat16-Floating-Point-Arithmetic-Unit
+* Described as preliminary, after which no updates since 2021
+* vhdl
+* bfloat16
+* pipelined, maybe
+* ieee754 compliance "Not established by the available documentation"
+* license": "MIT"
+* "The README describes the project as preliminary and work in progress."
+* I decdided not to bother with this one then
+
+==============================================================================
+README
+
+This Bfloat16 unit will be used to add custom RISC-V floating-point
+instructions to a RISC-V processor that can potentially be used as a
+hardware accelerator for Machine Learning applications.

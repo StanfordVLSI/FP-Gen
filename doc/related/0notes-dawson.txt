@@ -1,0 +1,100 @@
+------------------------------------------------------------------------
+https://github.com/dawsonjon/fpu
+* "describes itself as an IEEE 754 library; supports subnormals and round-to-nearest, ties-to-even"
+* last update was five years ago maybe
+* multiplier is just the star operator huh
+* nice simple readable verilog tho
+* sp32 only maybe
+* unpipelined, requires multiple cycles depending on operand alignment and normalization
+* MIT license
+
+ABOUT: "synthesiseable ieee 754 floating point library in verilog"
+
+No apparent mul-add unit, has separate multiplier.v and adder.v though
+
+
+==============================================================================
+MULTIPLIER.V
+- 32-bit inputs a, b; 32-bit output z; 1-bit stb and ack signals for each
+
+
+==============================================================================
+README
+
+Synthesiseable [sic] IEEE 754 floating point library in Verilog.
+* Provides Divider, Multiplier and Adder
+* Optimised for area
+* Over 100,000,000 test vectors (for each function)
+
+To run the test suite, you will need the g++ compiler, and the icarus verilog simulator.
+
+To recompile the C model run the following command:
+
+~$ cd c_test
+~$ g++ -o test test.cpp
+
+The test suite could take several days to run to completion. To run
+the test suite, run the following command:
+
+~$ ./run_test.py
+
+Each arithmetic module accepts two 32-bit data streams a and b, and outputs a 
+data stream z. The stream interface is decribed in the chips manual manual.
+
+
+==============================================================================
+TRY IT OUT what the heck
+
+mkdir dawson; cd dawson
+git clone https://github.com/dawsonjon/fpu/  # 1.3M
+
+ls -lh fpu/multiplier/multiplier.v  # 6.3K Dec  2 10:13 fpu/multiplier/multiplier.v
+
+# Also see 0notes-amaranth.txt
+container=steveri_fpnew; CHIPNAME=dawson; dir=/my_designs/$CHIPNAME
+dexec mkdir -p $dir/src
+dexec find $dir
+
+# Copy the verilog to the container
+docker cp fpu/multiplier/multiplier.v $container:/my_designs/$CHIPNAME/src
+
+# Build a json config file and copy it to the container
+TOP=$CHIPNAME/src/multiplier.v
+TOPMOD=multiplier
+CLOCK_PERIOD=100  # 10MHz oh boy
+CLOCK_PORT=clk   # I dunno
+echo '
+{
+  "DESIGN_NAME": "'$TOPMOD'",
+  "CLOCK_PORT": "'$CLOCK_PORT'",
+  "CLOCK_PERIOD": '$CLOCK_PERIOD',
+  "VERILOG_FILES": [
+    "dir::src/multiplier.v"
+   ]
+}
+' > $CHIPNAME.json; cat $CHIPNAME.json
+docker cp $CHIPNAME.json $container:$dir; dexec find $dir
+
+# Use librelane container to build GDSII tape
+cmd="librelane $CHIPNAME.json"
+log=$(date +%y%m%d-%H%M).log  # E.g. 2022-10-04.log
+$dexec "(cd $dir && $cmd |& tee $log)" |& tee tmp.log | less -N
+
+# Interpret the results using "libresum" from github FP-Gen repo
+alias sum=/nobackup/steveri/github/FP-Gen/scripts/libresum.sh
+sum $container:$dir/$log
+
+/my_designs/dawson/261202-1034.log runs/RUN_2026-12-02_18-35-01
+           DESIGN  multiplier (sky130_fd_sc_hd)
+     CLOCK_PERIOD  100.00ns ( 10MHz )
+    Critical path  22.71ns ( 44MHz )
+       Setup/Hold  77.21ns / 0.33ns (slack, nom_tt)
+       Complexity  4093 wires, cell_area 44163u
+          WARNING  Max Slew violations found
+          WARNING  Max Cap violations found
+         BUT ALSO "No max slew violations found"
+           PASSED  Antenna LVS DRC
+
+
+
+
