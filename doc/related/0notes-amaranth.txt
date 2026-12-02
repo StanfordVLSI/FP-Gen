@@ -1,0 +1,278 @@
+### AMARANTH-FP
+
+https://github.com/key2/amaranth-fp
+* precisions": ["bf16", "sp32", "dp64", "other"],
+* pipeline_depth": "Configurable; fixed per operator and build(?)
+* pipeline latencies add7, mul5, fma9
+* Python-based Amaranth generator produces Verilog code
+* "IEEE-format support and IEEE-native variants are documented..."
+* "...full IEEE compliance is not asserted for every operator"
+* BSD-2-Clause
+* repo is small, but then .venv balloons up to 200M after installation
+* 60M for numpy, 30M for wasmtime(?), 12M for yosys etc.
+
+
+### COMMENTS
+
+With a little effort, I was able to generate Verilog for an IEEE-ish pipelined 
+FMA unit with a latency of 11 (the non-IEEE version is 9 cycles). The generated 
+Verilog was not terribly readable, see sample below. Tapeout via librelane was 
+relatively painless, thanks in part to all the verilog being in one big file, 
+with no libraries or includes etc.
+
+Requires maybe 200M of python and python libs for the generator.
+
+I could not figure out how/whether I could alter the pipeline depth.
+
+Final tapeout summary reported a size of 35K sq. microns and critical path of 25 ns (40 MHz)
+
+Verilog looks like this:
+```
+    100 module \top.fma (rst, a, b, c, o, clk);
+    101   reg \$auto$verilog_backend.cc:2542:dump_module$1  = 0;
+    102   (* src = "/amaranth-fp/.venv/lib/python3.12/site-packages/amaranth/hdl/_ir.py:283" *)
+   ....
+    119   wire clk;
+    120   wire \$1 ;
+    121   wire \$10 ;
+    122   reg [4:0] \$100 ;
+    123   reg [1:0] \$101 ;
+   ....
+   3120     if (\$auto$verilog_backend.cc:2542:dump_module$6 ) begin end
+   3121     \$1  = out;
+   ....
+   3141   assign out[9:0] = out_mant;
+   3142 endmodule
+```
+
+==============================================================================
+### NOTES
+
+From github README:
+* "Floating-point operator generator for Amaranth HDL, inspired by FloPoCo."
+* 215+ pipelined components covering arithmetic, transcendentals, ML activations...
+* Configurable precision — FPFormat.half(), single(), double(), or custom(we, wf)
+* "Generate pipelined, parameterized floating-point hardware operators
+  at any precision — from half (16-bit) to double (64-bit) and beyond."
+
+Q. What is Amaranth?
+
+A. Amaranth can be used to target any FPGA or ASIC process that accepts behavioral
+Verilog-2001 as input. It also offers extended support for many FPGA families, 
+providing toolchain integration, abstractions for device-specific primitives, and more.
+
+amaranth-fp provides 190+ parameterized, pipelined components across
+14 modules covering floating-point arithmetic, transcendental functions,...
+
+This has a table comparing FloPoCo and Amaranth-FP
+https://github.com/key2/amaranth-fp/blob/main/docs/ARCHITECTURE.md
+
+FloPoCo                Amaranth-FP
+C++ => CHDL            Python => Verilog
+Auto pipelining        Manual configurable pipelining
+Per-FPGA delay models  Target-agnostic delay models "pipe depth is explicit parameter"
+
+Automatic pipelining via PipelinedComponent with latency tracking
+FPGA target models ported from FloPoCo (Kintex-7, Virtex UltraScale+, StratixV, etc.)
+
+==============================================================================
+### HOW-TO generate verilog for IEEE FMA, part 1: setup
+
+# Launch docker container on khaki
+container=steveri-amaranth
+docker run -it --name $container --rm ubuntu:24.04 bash
+
+# Build a suitable environment
+bind 'set enable-bracketed-paste off'  # Fix cut'n'paste
+mkdir -p /home/steveri/
+# From host window do: docker cp env $container:/home/steveri
+source /home/steveri/env/bashrc
+apt install gawk less  # (3M) Requirements for e.g. "hq" command
+
+# Python, git, curl (120M)
+apt update; apt upgrade
+apt install git python3 curl  # 121M
+update-alternatives --install /usr/bin/python python /usr/bin/python3 1
+
+# pdm requires venv
+apt install python3.12-venv  # for pdm: 3M
+curl -sSL https://pdm-project.org/install-pdm.py | python3
+#     Successfully installed: PDM (2.29.8) at /root/.local/bin/pdm
+#     Post-install: Please add /root/.local/bin to PATH by executing:
+#         export PATH=/root/.local/bin:$PATH
+export PATH=/root/.local/bin:$PATH
+
+# Clone the repo
+git clone https://github.com/key2/amaranth-fp.git; cd amaranth-fp
+
+# Use PDM to install amaranth-fp
+pdm install
+pdm info --python  # /amaranth-fp/.venv/bin/python
+pdm list           # amaranth amaranth-fp ...
+
+# Activate the new environment and install pip
+source /amaranth-fp/.venv/bin/activate
+python -m ensurepip --upgrade
+
+
+# Pytests hooray
+python -m pip install -U pytest
+pdm run pytest tests/ -v |& tee /tmp/tests.log
+    #   8  tests/test_advanced_operators.py::test_table_lookup PASSED
+    # 809  tests/test_value_fp_operators.py::TestIEEEFPFMA::test_fma_nan_prop PASSED
+    # 810  tests/test_value_fp_operators.py::TestIEEEFPFMA::test_fma_1x1_plus_0 PASSED
+    # ===================== 1059 passed, 226 warnings in 13.46s ======================
+
+# cleanup from pytests
+mkdir trash.vcd; mv *.vcd trash.vcd ; du -sh trash.vcd  # 1.9M    trash.vcd
+
+==============================================================================
+### HOW-TO generate verilog for IEEE FMA, part 2: verilog
+
+# Generate verilog "fma.v" in a subdirectory "fma"
+mkdir fma; cd fma
+cat << 'EOF' | sed 's/^    //' > fma.py
+    from amaranth import *
+    from amaranth_fp.format import FPFormat
+    from amaranth_fp.operators import IEEEFPFMA
+    from amaranth_fp.conversions import InputIEEE, OutputIEEE
+
+    # Build it
+    fmt = FPFormat.half()  # 5-bit exponent, 10-bit mantissa
+    fma = IEEEFPFMA(fmt)
+    print(f"// FMA latency: {fma.latency} cycles\n")
+
+    # Emit verilog
+    from amaranth.back.verilog import convert
+    output = convert(fma, ports=[fma.a, fma.b, fma.c, fma.o])
+    print(output)
+EOF
+cat fma.py
+python3 fma.py |& tee fma.v | less -N
+
+# Copy verilog from container to host
+# From host window do: docker cp $container:/amaranth-fp/fma/fma.v .
+
+==============================================================================
+### HOW-TO generate verilog for IEEE FMA, part 3: tapeout
+
+# Change name to match top module
+mv fma.v top.v
+
+# Use pre-built librelane container
+container=steveri_fpnew
+dexec="docker exec $container bash --login -c"
+echo "dexec='$dexec'"
+
+# Prepare a home for the project
+CHIPNAME=amaranth
+dir=/my_designs/$CHIPNAME
+dexec mkdir $dir
+
+# Build a json config file and copy it to the container
+TOP=$CHIPNAME/src/top.v
+TOPMOD=top
+CLOCK_PERIOD=100  # 10MHz oh boy
+CLOCK_PORT=clk   # I dunno
+echo '
+{
+  "DESIGN_NAME": "'$TOPMOD'",
+  "CLOCK_PORT": "'$CLOCK_PORT'",
+  "CLOCK_PERIOD": '$CLOCK_PERIOD',
+  "VERILOG_INCLUDE_DIRS": [
+  ],
+  "VERILOG_FILES": [
+    "dir::rtl/top.v"
+   ]
+}
+' > $CHIPNAME.json; cat $CHIPNAME.json
+docker cp $CHIPNAME.json $container:$dir
+dexec ls -lR $dir
+
+# Copy the verilog from the staging area to a prebuilt librelane container
+dexec mkdir -p $dir/rtl
+docker cp top.v $container:$dir/rtl
+dexec ls -l /my_designs/$CHIPNAME/rtl
+dexec ls -lR $dir
+
+# Use librelane container to build GDSII tape
+cmd="librelane $CHIPNAME.json"
+log=$(date +%y%m%d-%H%M).log  # E.g. 2022-10-04.log
+$dexec "(cd $dir && $cmd |& tee $log)" |& tee tmp.log | less -N
+
+==============================================================================
+### HOW-TO generate verilog for IEEE FMA, part 3: tapeout results
+
+# Interpret the results using "libresum" from github FP-Gen repo
+alias sum=/nobackup/steveri/github/FP-Gen/scripts/libresum.sh
+sum $container:$dir/$log
+
+/my_designs/amaranth/261201-1154.log runs/RUN_2026-12-01_19-54-29
+           DESIGN  top (sky130_fd_sc_hd)
+     CLOCK_PERIOD  100.00ns ( 10MHz )
+    Critical path  25.05ns ( 39MHz )
+       Setup/Hold  74.61ns / 0.32ns (slack, nom_tt)
+       Complexity  3113 wires, cell_area 34753u
+          WARNING  Max Slew violations found
+          WARNING  Max Cap violations found
+         BUT ALSO "No max slew violations found"
+           PASSED  Antenna LVS DRC
+
+
+==============================================================================
+### NOTES
+
+OOh the verilog is kinda oogly
+
+less -N fma.v
+      1 // FMA latency: 11 cycles
+      1 /* Generated by Yosys 0.71...
+      2 
+      3 (* top = 1 *)
+      4 (* src = "/amaranth-fp/src/amaranth_fp/operators/ieee_fp_fma.py:41" *)
+      5 (* generator = "Amaranth" *)
+      6 module top(b, c, clk, rst, o, a);
+      7   (* src = "/amaranth-fp/src/amaranth_fp/conversions/input_ieee.py:29" *)
+      8   input [15:0] b;
+      9   wire [15:0] b;
+     10   (* src = "/amaranth-fp/src/amaranth_fp/conversions/input_ieee.py:29" *)
+    ...   ........................
+     86   assign ieee_in = a;
+     87   assign \ieee_in$7  = b;
+     88   assign \ieee_in$8  = c;
+    ...   ........................
+    129   reg \$109 ;
+    130   wire [98:0] \$11 ;
+    131   reg \$110 ;
+    132   reg \$111 ;
+    133   reg [1:0] \$112 ;
+    134   reg [1:0] \$113 ;
+    ...   ........................
+    245   reg \$96 ;
+    246   reg [1:0] \$97 ;
+    247   reg [1:0] \$98 ;
+    248   reg [9:0] \$99 ;
+   ....   ........................
+   2601   assign mant_all_zeros = ! (* src = "/amaranth-fp/src/amaranth_fp/conversions/input_ieee.py:60" *) ieee[9:0];
+   2602   assign \$1  = exp_all_zeros & (* src = "/amaranth-fp/src/amaranth_fp/conversions/input_ieee.py:68" *) mant_all_zeros;
+   2603   assign \$2  = ~ (* src = "/amaranth-fp/src/amaranth_fp/conversions/input_ieee.py:72" *) mant_all_zeros;
+   2604   assign \$3  = exp_all_zeros & (* src = "/amaranth-fp/src/amaranth_fp/conversions/input_ieee.py:72" *) \$2 ;
+   ....   ........................
+   3138   assign out[14:10] = out_exp;
+   3139   assign out[9:0] = out_mant;
+   3140 endmodule
+
+==============================================================================
+### NOTES
+
+>>> help(IEEEFPFMA)
+ |  IEEE-format FMA (11-cycle latency = 1 + 9 + 1).
+ |  a, b, c : Signal(fmt.ieee_width), in — IEEE format
+ |  o : Signal(fmt.ieee_width), out — IEEE format
+
+>>> help(FPFMA)
+ |  Pipelined fused multiply-add: o = a * b + c (9-cycle latency).
+
+pdm run pytest tests/ -v             # Run all 561 tests
+pdm run pytest tests/ -k "hardware"  # Hardware verification only
+pdm run pytest tests/ -k "sollya"    # Sollya reference tests only

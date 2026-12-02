@@ -1,0 +1,795 @@
+# FINAL SUMMARY
+- small simple unpipelined muladd runs at 50MHz, not at all bad IMO
+
+/my_designs/hardfloat/261125-0959.log runs/RUN_2026-11-25_18-05-24
+           DESIGN  mulAddRecF16 (sky130_fd_sc_hd)
+     CLOCK_PERIOD  50.00ns ( 20MHz )
+    Critical path  19.39ns ( 51MHz )
+       Setup/Hold  30.11ns / 0.96ns (slack, nom_tt)
+       Complexity  1824 wires, cell_area 17135u
+          WARNING  Max Slew violations found
+          WARNING  Max Cap violations found
+         BUT ALSO "No max slew violations found"
+           PASSED  Antenna LVS DRC
+
+https://github.com/ucb-bar/berkeley-hardfloat (chisel/scala version)
+https://www.jhauser.us/arithmetic/HardFloat.html (system verilog version)
+  * unpipelined "FMA units are generally combinational unless the surrounding design adds registers"
+  * configurable precision inc. bf16, sp32, dp64, other
+  * Chisel scala-based version requires almost 200MB of disk space
+  * alternative pure-SV version requires less than 2MB
+  * can "specialize" to customize for x86, Arm, or RISC-V processors
+  * uses internal "recoded format" but results conform "exactly" to "IEEE Standard"
+  * UC Regents BSD-style license
+  * librelane generates GDSII tape with minimal effort
+
+==============================================================================
+# DETAILS
+
+https://github.com/ucb-bar/berkeley-hardfloat (chisel/scala version)
+* configurable precision inc. bf16, sp32, dp64, other
+* Can change exponent and mantissa (significand) widths like fpgen
+* unpipelined? "FMA units are generally combinational unless the surrounding design adds registers"
+* Chisel scala-based generator produces verilog code
+* "IEEE-style arithmetic using an internal recoded format; repository warns the units may contain bugs"
+* UC Regents BSD-style license
+* simple "make" command invokes sbt (Scala builder) to build and test EVERYTHING: mul, add, div sqrt etc.
+* size before "make": 3.4M; after "make": 50M plus 120M (scala compiler) hidden in home dir
+* builds e.g. MulAddRecFNSpec_MulAddRecF16/20261123170021/dut.v = 843 lines of verilog code
+
+https://www.jhauser.us/arithmetic/HardFloat.html (system verilog version)
+* pure-verilog version of ucb-bar
+* tiny: 280K zip archive expands to less than 2MB of disk space
+* simple: no generator required, all config is done via SV parameters
+* configured using SV parameters, no external generator needed
+* complete pre-built bfloat muladd unit is e.g. 97Kbytes on disk (1400 lines of verilog)
+* can "specialize" for compatibility with x86, Arm, or RISC-V processors
+* old: README.md last updated "11 years ago"
+
+
+==============================================================================
+NOTES
+
+Uses star operator "*" to do the actual integer multiply add the heart of the mul-add,
+so performance will depend on interpretation of that operator during synthesis, 
+e.g. my librelane/YoSys run actually built a multiplier from basic gates.
+
+Github repo is scala version
+- git clone https://github.com/ucb-bar/berkeley-hardfloat
+
+But simpler verilog-version available here
+- https://www.jhauser.us/arithmetic/HardFloat.html
+
+Scala version has simple one-button "make"
+- installs submodules berkeley-{softfloat,testfloat}
+- invokes sbt (Scala builder) to build and test EVERYTHING: mul, add, div sqrt etc.
+-- works more or less flawlessly, wow!
+- installs 120M Scala compiler as a downloaded JAR in hidden dir ~/.cache/coursier/v1
+- base repo ~ 3.4M, submods add another 5M ish for total of about 10M before scala gen
+- before "make": 3.4M
+- after "make": 50M plus 120M hidden in home dir
+- builds e.g. MulAddRecFNSpec_MulAddRecF16/20261123170021/dut.v = 843 lines of verilog code
+
+
+==============================================================================
+# HOW TO TAPEOUT using librelane
+
+cd /nobackup/steveri/tmpdir/hardfloat; mkdir -p tapeout
+
+# Build a top-level module (extracted verbatim from test/source/mulAddRecFN_spec.v)
+cat << 'EOF' > tapeout/mulAddRecF16.v
+`include "HardFloat_consts.vi"
+`include "HardFloat_specialize.vi"
+
+module
+    mulAddRecF16 (
+        input [(`floatControlWidth - 1):0] control,
+        input [1:0] op,
+        input [16:0] a,
+        input [16:0] b,
+        input [16:0] c,
+        input [2:0] roundingMode,
+        output [16:0] out,
+        output [4:0] exceptionFlags
+    );
+
+    mulAddRecFN#(5, 11)
+        mulAddRecFN(control, op, a, b, c, roundingMode, out, exceptionFlags);
+
+endmodule
+EOF
+cat -n tapeout/mulAddRecF16.v
+
+# Copy the verilog to a staging area
+cd /nobackup/steveri/tmpdir/hardfloat
+gunzip HardFloat-1.zip
+mkdir -p tapeout
+HF=HardFloat-1
+sources="
+    $HF/source/*.vi
+    $HF/source/mulAddRecFN.v
+    $HF/source/HardFloat_primitives.v
+    $HF/source/HardFloat_rawFN.v
+    $HF/source/isSigNaNRecFN.v
+    $HF/source/ARM-VFPv2/HardFloat_specialize.v*
+"
+ls -l $sources
+cp $sources tapeout/rtl
+ls -lt tapeout/rtl
+
+# Copy the verilog from the staging area to a prebuilt librelane container
+container=steveri_fpnew; CHIPNAME=hardfloat
+docker cp tapeout/rtl $container:/my_designs/$CHIPNAME
+dexec ls -l /my_designs/$CHIPNAME/rtl
+
+# Build a constraints file b/c muladd unit has no clock
+echo '
+# Virtual clock vclk for timing-analysis reference only, it is not connected to a port.
+create_clock -name vclk -period 50
+set_input_delay  -clock vclk 0 [ get_ports {control[*] op[*] a[*] b[*] c[*] roundingMode[*]} ]
+set_output_delay -clock vclk 0 [ get_ports {out[*] exceptionFlags[*]} ]
+' > tapeout/rtl/constraints.sdc; cat tapeout/rtl/constraints.sdc
+docker cp tapeout/rtl/constraints.sdc $container:/my_designs/$CHIPNAME/rtl
+docker exec $container ls -l /my_designs/$CHIPNAME/rtl
+
+# Build a json config file and copy it to the container
+TOPMOD=mulAddRecF16; CHIPNAME=hardfloat; echo '{
+  "DESIGN_NAME": "mulAddRecF16",
+  "CLOCK_PORT": null,
+  "CLOCK_PERIOD": 50,
+  "VERILOG_INCLUDE_DIRS": [
+    "dir::rtl"
+  ],
+  "VERILOG_FILES": [
+    "dir::rtl/mulAddRecF16.v",
+    "dir::rtl/mulAddRecFN.v",
+    "dir::rtl/HardFloat_specialize.v",
+    "dir::rtl/HardFloat_primitives.v",
+    "dir::rtl/HardFloat_rawFN.v",
+    "dir::rtl/isSigNaNRecFN.v"
+   ],
+  "PNR_SDC_FILE": "dir::rtl/constraints.sdc",
+  "SIGNOFF_SDC_FILE": "dir::rtl/constraints.sdc"
+}
+' > tapeout/$CHIPNAME.json; cat tapeout/$CHIPNAME.json
+docker cp tapeout/$CHIPNAME.json $container:/my_designs/$CHIPNAME
+
+# Use librelane container to build GDSII tape
+dexec="docker exec $container bash --login -c"
+dir=/my_designs/$CHIPNAME
+cmd="librelane $CHIPNAME.json"
+log=$(date +%y%m%d-%H%M).log  # E.g. 2022-10-04.log
+$dexec "(cd $dir && $cmd |& tee $log)" |& tee tmp.log | less -N
+
+# Interpret the results using "libresum" from github FP-Gen repo
+alias sum=/nobackup/steveri/github/FP-Gen/scripts/libresum.sh
+sum $container:/my_designs/hardfloat/$log
+
+    /my_designs/hardfloat/261125-0959.log runs/RUN_2026-11-25_18-05-24
+           DESIGN  mulAddRecF16 (sky130_fd_sc_hd)
+     CLOCK_PERIOD  50.00ns ( 20MHz )
+    Critical path  19.39ns ( 51MHz )
+       Setup/Hold  30.11ns / 0.96ns (slack, nom_tt)
+       Complexity  1824 wires, cell_area 17135u
+          WARNING  Max Slew violations found
+          WARNING  Max Cap violations found
+         BUT ALSO "No max slew violations found"
+           PASSED  Antenna LVS DRC
+
+
+==============================================================================
+==============================================================================
+==============================================================================
+
+
+
+==============================================================================
+OLD/TRASH/NOTES
+
+
+
+
+------------------------------------------------------------------------
+BOOKMARK 1
+
+chattybot says: sbt downloads and runs the scala compiler as a dependency
+look in like ~/.cache/coursier/v1
+"the compiler is stored there as a downloaded JAR"
+
+du -sh ~/.cache/coursier/
+121M    /home/steveri/.cache/coursier/
+
+Narrowing in
+there's a muladd16 in there somewhere
+% find . | grep -i MulAddRecF16 | egrep '[.]v$'
+./test_run_dir/MulAddRecFNSpec_MulAddRecF16/20261123170021/dut.v
+./test_run_dir/MulAddRecFNSpec_MulAddRecF16_mul/20261123170105/dut.v
+./test_run_dir/MulAddRecFNSpec_MulAddRecF16_add/20261123170021/dut.v
+
+% less hardfloat/src/main/scala/MulAddRecFN.scala 
+      8 Copyright 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017 The Regents of the
+    326     val mulAddResult =
+    327         (mulAddRecFNToRaw_preMul.io.mulAddA *
+    328              mulAddRecFNToRaw_preMul.io.mulAddB) +&
+    329             mulAddRecFNToRaw_preMul.io.mulAddC
+
+% less ./test_run_dir/MulAddRecFNSpec_MulAddRecF16/20261123170021/dut.v
+      1 module MulAddRecFNToRaw_preMul_e5_s11(
+      2   input  [16:0] io_a,
+      3   input  [16:0] io_b,
+      4   input  [16:0] io_c,
+      5   output [10:0] io_mulAddA,
+      6   output [10:0] io_mulAddB,
+      7   output [21:0] io_mulAddC,
+
+     85   assign io_mulAddA = rawA__sig[10:0]; // @[MulAddRecFN.scala 141:27]
+
+    449   wire [10:0] mulAddRecFNToRaw_preMul_io_mulAddA; // @[MulAddRecFN.scala 317:15]
+
+    ******************************************************************************
+    ******************************************************************************
+    ******************************************************************************
+    504   wire [21:0] _mulAddResult_T = mulAddRecFNToRaw_preMul_io_mulAddA * mulAddRecFNToRaw_preMul_io_mulAddB; // @[MulAddRecFN.scala 327:45]
+    ******************************************************************************
+    ******************************************************************************
+    ******************************************************************************
+
+    106 module MulAddRecFNToRaw_postMul_e5_s11(
+    123   input  [22:0] io_mulAddResult,
+    256 module RoundAnyRawFNToRecFN_ie5_is13_oe5_os11(
+
+    388 module RoundRawFNToRecFN_e5_s11(
+    395   input  [13:0] io_in_sig,
+
+    437 module MulAddRecFN_e5_s11(
+    443   output [16:0] io_out,
+    492   wire [13:0] mulAddRecFNToRaw_postMul_io_rawOut_sig; // @[MulAddRecFN.scala 319:15]
+    499   wire [13:0] roundRawFNToRecFN_io_in_sig; // @[MulAddRecFN.scala 339:15]
+    502   wire [16:0] roundRawFNToRecFN_io_out; // @[MulAddRecFN.scala 339:15]
+
+    505   MulAddRecFNToRaw_preMul_e5_s11 mulAddRecFNToRaw_preMul ( // @[MulAddRecFN.scala 317:15]
+    506     .io_a(mulAddRecFNToRaw_preMul_io_a),
+    507     .io_b(mulAddRecFNToRaw_preMul_io_b),
+    508     .io_c(mulAddRecFNToRaw_preMul_io_c),
+    509     .io_mulAddA(mulAddRecFNToRaw_preMul_io_mulAddA),
+    510     .io_mulAddB(mulAddRecFNToRaw_preMul_io_mulAddB),
+    511     .io_mulAddC(mulAddRecFNToRaw_preMul_io_mulAddC),
+    526     .io_toPostMul_highAlignedSigC(mulAddRecFNToRaw_preMul_io_toPostMul_highAlignedSigC),
+    527     .io_toPostMul_bit0AlignedSigC(mulAddRecFNToRaw_preMul_io_toPostMul_bit0AlignedSigC)
+
+    529   MulAddRecFNToRaw_postMul_e5_s11 mulAddRecFNToRaw_postMul ( // @[MulAddRecFN.scala 319:15]
+    554     .io_rawOut_sig(mulAddRecFNToRaw_postMul_io_rawOut_sig)
+
+    556   RoundRawFNToRecFN_e5_s11 roundRawFNToRecFN ( // @[MulAddRecFN.scala 339:15]
+
+    563     .io_in_sig(roundRawFNToRecFN_io_in_sig),
+    566     .io_out(roundRawFNToRecFN_io_out),
+
+    569   assign io_out = roundRawFNToRecFN_io_out; // @[MulAddRecFN.scala 345:23]
+    598   assign roundRawFNToRecFN_io_in_sig = mulAddRecFNToRaw_postMul_io_rawOut_sig; // @[MulAddRecFN.scala 342:39]
+
+    602 module ValExec_MulAddRecFN(
+
+  output [10:0] io_mulAddA,
+  assign io_mulAddA = rawA__sig[10:0]; // @[MulAddRecFN.scala 141:27]
+  wire [11:0] rawA__sig = {1'h0,_rawA_out_sig_T,io_a[9:0]}; // @[rawFloatFromRecFN.scala 61:44]
+
+Next thing(s) to try
+* "make -n" in dir /tmp/fpgen-related/berkeley-hardfloat
+* jhauser's verilog maybe
+* how are they related??
+
+"make" defaults to "make test" which does "sbt test"
+
+% which sbt
+sbt is /usr/bin/sbt
+
+"Scala Built Tool...can also compile and package java projects"
+- build.sbt maybe tells it how to do
+- is this basically a cmake for java? "roughly, yes" (says chattybot
+
+
+% cat make.log | chop | less -N
+% cat make.log | chop 78 | less -N
+
+      1 make -C berkeley-softfloat-3/build/Linux-x86_64-GCC SPECIALIZE_TYPE=RISCV
+      2 make[1]: Entering directory '/tmp/fpgen-related/berkeley-hardfloat/berkeley-so
+      3 gcc -c -Werror-implicit-function-declaration -DSOFTFLOAT_FAST_INT64 -DSOFTFLOA
+    304 gcc -c -Werror-implicit-function-declaration -DSOFTFLOAT_FAST_INT64 -DSOFTFLOA
+    306 ar crs softfloat.a s_eq128.o s_le128.o s_lt128.o s_shortShiftLeft128.o s_short
+    307 make[1]: Leaving directory '/tmp/fpgen-related/berkeley-hardfloat/berkeley-sof
+
+    308 make -C berkeley-testfloat-3/build/Linux-x86_64-GCC SPECIALIZE_TYPE=RISCV
+    309 make[1]: Entering directory '/tmp/fpgen-related/berkeley-hardfloat/berkeley-te
+    310 gcc -c -Werror-implicit-function-declaration -DFLOAT16 -DFLOAT64 -DEXTFLOAT80 
+    311 gcc -c -Werror-implicit-function-declaration -DFLOAT16 -DFLOAT64 -DEXTFLOAT80 
+    464 ar crs testfloat.a uint128_inline.o uint128.o fail.o functions_common.o functi
+    465 gcc -o testsoftfloat slowfloat.o testsoftfloat.o testfloat.a ../../../berkeley
+    467 gcc -o timesoftfloat timesoftfloat.o testfloat.a ../../../berkeley-softfloat-3
+    470 gcc -o testfloat_gen genLoops.o testfloat_gen.o testfloat.a ../../../berkeley-
+    473 gcc -o testfloat_ver verLoops.o testfloat_ver.o testfloat.a ../../../berkeley-
+    477 gcc -o testfloat subjfloat.o subjfloat_functions.o testfloat.o testfloat.a ../
+    478 make[1]: Leaving directory '/tmp/fpgen-related/berkeley-hardfloat/berkeley-tes
+
+    479 sbt test
+    480 [info] [launcher] getting org.scala-sbt sbt 1.8.2  (this may take some time)..
+    481 [info] [launcher] getting Scala 2.12.17 (for sbt)...
+    482 [info] welcome to sbt 1.8.2 (Ubuntu Java 11.0.33.1)
+    483 [info] loading settings for project berkeley-hardfloat-build from plugins.sbt 
+    484 [info] loading project definition from /tmp/fpgen-related/berkeley-hardfloat/p
+    494 [info] loading settings for project berkeley-hardfloat from build.sbt ...
+    496 [info] compiling 20 Scala sources to /tmp/fpgen-related/berkeley-hardfloat/tar
+   1082 [info] FnFromRecFnSpec:
+   1089 [info] RecFNToUINSpec:
+   1195 [info] DivSqrtRecF64Spec:
+   1220 [info] AddRecFNSpec:
+   1453 [info] MulAddRecFNSpec:
+   1454 [info] MulAddRecF16
+   1457 [info] MulAddRecF16_add
+   1460 [info] MulAddRecF16_mul
+   1463 [info] - should pass
+   1464 [info] - should pass
+   1465 [info] - should pass
+
+   1472 [info] Run completed in 1 minute, 27 seconds.
+   1473 [info] Total number of tests run: 59
+   1474 [info] Suites: completed 11, aborted 0
+   1475 [info] Tests: succeeded 59, failed 0, canceled 0, ignored 0, pending 0
+   1476 [info] All tests passed.
+   1477 [success] Total time: 116 s (01:56), completed Nov 23, 2026, 5:01:48 PM
+
+------------------------------------------------------------------------------
+https://github.com/ucb-bar/berkeley-hardfloat
+
+VERIFY: (from sum0)
+* configurable precision inc. sp32, dp64
+* unpipelined? "FMA units are generally combinational unless the surrounding design adds registers"
+* Chisel scala-based generator produces verilog code
+* "IEEE-style arithmetic using an internal recoded format; repository warns the units may contain bugs"
+* UC Regents BSD-style license
+
+https://github.com/ucb-bar/berkeley-hardfloat/
+* README.md last updated "11 years ago"
+
+https://index.scala-lang.org/ucb-bar/berkeley-hardfloat
+This repository contains hardware floating-point units written in Chisel.
+
+https://deepwiki.com/ucb-bar/berkeley-hardfloat/4.1-floating-point-operations
+* The build system handles three primary responsibilities: external
+  dependency management through git submodules, Chisel HDL compilation
+  to Verilog, and test execution with validation frameworks.
+* Makefile [serves as] as the primary orchestration layer
+
+------------------------------------------------------------------------
+cd /tmp/fpgen-related
+git clone https://github.com/ucb-bar/berkeley-hardfloat
+
+% du -sh berkeley-hardfloat/
+3.4M    berkeley-hardfloat/
+
+% make -n
+git submodule update --init berkeley-testfloat-3
+git submodule update --init berkeley-softfloat-3
+make -C berkeley-softfloat-3/build/Linux-x86_64-GCC SPECIALIZE_TYPE=RISCV
+make[1]: *** berkeley-softfloat-3/build/Linux-x86_64-GCC: No such file or directory.  Stop.
+make: *** [Makefile:10: berkeley-softfloat-3/build/Linux-x86_64-GCC/softfloat.a] Error 2
+
+% git submodule update --init berkeley-testfloat-3
+
+% du -sh *
+2.0M    berkeley-testfloat-3
+% du -sh .
+6.1M    .
+
+% git submodule update --init berkeley-softfloat-3
+% du -sh *
+2.7M    berkeley-softfloat-3
+% % du -sh .
+9.8M    .
+
+% make |& tee make.log | less
+gcc -o testfloat subjfloat.o subjfloat_functions.o testfloat.o testfloat.a ../../../berkeley-softfloat-3/build/Linux-x86_64-GCC/softfloat.a -lm
+[info] [launcher] getting org.scala-sbt sbt 1.8.2  (this may take some time)...
+[info] [launcher] getting Scala 2.12.17 (for sbt)...
+[info] welcome to sbt 1.8.2 (Ubuntu Java 11.0.33.1)
+[info] loading settings for project berkeley-hardfloat-build from plugins.sbt ...
+[info] loading project definition from /tmp/fpgen-related/berkeley-hardfloat/project
+<scala warnings>
+[info] MulRecF16
+[info] MulRecF32
+[info] MulRecF64
+[info] - should pass
+...
+[info] All tests passed.
+[success] Total time: 116 s (01:56), completed Nov 23, 2026, 5:01:48 PM
+[ took about 5 minutes maybe or less i dunno ]
+
+
+ls -R shows a bunch of *.vcd files
+- also a bunch of */dut.v files e.g.
+    ./test_run_dir/MulAddRecFNSpec_MulAddRecF64_mul/20261123170105/dut.v
+    module MulAddRecFNToRaw_preMul_e11_s53(
+      input  [64:0]  io_a,
+      input  [64:0]  io_b,
+      input  [64:0]  io_c,
+      ...
+      output [54:0]  io_toPostMul_highAlignedSigC,
+      ...
+- also some *.vh files e.g.
+    ./target/scala-2.13/test-classes/vsrc/emulator-f32_mulAdd.vh
+      Test_f32_mulAdd dut
+      (
+        .io_a(input0),
+        .io_b(input1),
+        .io_c(input2),
+        .io_expected_ieee(expected_ieee),
+        .io_actual_ieee(actual_ieee),
+        .io_check(check),
+        .io_pass(pass)
+
+    ./hardfloat/tests/resources/vsrc/emulator-f32_mulAdd.vh
+      <same>
+
+% du -sh test_run_dir
+50M     test_run_dir
+
+# PWD=/tmp/fpgen-related/berkeley-hardfloat/test_run_dir
+% du -sh * | sort -rh | head
+    2.3M    DivSqrtRecFn_smallSpec_DivSqrtRecF64_small_div
+    2.1M    DivSqrtRecFn_smallSpec_DivSqrtRecF64_small_sqrt
+    1.2M    MulAddRecFNSpec_MulAddRecF64
+    968K    MulAddRecFNSpec_MulAddRecF32
+    860K    MulAddRecFNSpec_MulAddRecF32_mul
+    856K    MulAddRecFNSpec_MulAddRecF32_add
+    ...
+
+
+% egrep -r ^module MulAddRecFNSpec_MulAddRecF16/20261123170021/
+    module MulAddRecFNToRaw_preMul_e5_s11(
+    module MulAddRecFNToRaw_postMul_e5_s11(
+    module RoundAnyRawFNToRecFN_ie5_is13_oe5_os11(
+    module RoundRawFNToRecFN_e5_s11(
+    module MulAddRecFN_e5_s11(
+    module ValExec_MulAddRecFN(
+
+% egrep '^  [A-Z]' MulAddRecFNSpec_MulAddRecF16/20261123170021/dut.v
+  RoundAnyRawFNToRecFN_ie5_is13_oe5_os11 roundAnyRawFNToRecFN ( // @[RoundAnyRawFNToRecFN.scala 310:15]
+  MulAddRecFNToRaw_preMul_e5_s11 mulAddRecFNToRaw_preMul ( // @[MulAddRecFN.scala 317:15]
+  MulAddRecFNToRaw_postMul_e5_s11 mulAddRecFNToRaw_postMul ( // @[MulAddRecFN.scala 319:15]
+  RoundRawFNToRecFN_e5_s11 roundRawFNToRecFN ( // @[MulAddRecFN.scala 339:15]
+  MulAddRecFN_e5_s11 mulAddRecFN ( // @[ValExec_MulAddRecFN.scala 67:29]
+
+% less MulAddRecFNSpec_MulAddRecF16/20261123170021/dut.v
+      1 module MulAddRecFNToRaw_preMul_e5_s11(
+      2   input  [16:0] io_a,
+     25   wire [5:0] rawA_exp = io_a[15:10]; // @[rawFloatFromRecFN.scala 51:21]
+     26   wire  rawA_isZero = rawA_exp[5:3] == 3'h0; // @[rawFloatFromRecFN.scala 52:53]
+     29   wire  rawA__sign = io_a[16]; // @[rawFloatFromRecFN.scala 59:25]
+     32   wire [11:0] rawA__sig = {1'h0,_rawA_out_sig_T,io_a[9:0]}; // @[rawFloatFromRecFN.scala 61:44]
+     ...
+
+    437 module MulAddRecFN_e5_s11(
+    438   input  [16:0] io_a,
+    446   wire [16:0] mulAddRecFNToRaw_preMul_io_a; // @[MulAddRecFN.scala 317:15]
+    505   MulAddRecFNToRaw_preMul_e5_s11 mulAddRecFNToRaw_preMul ( // @[MulAddRecFN.scala 317:15]
+    506     .io_a(mulAddRecFNToRaw_preMul_io_a),
+
+    529   MulAddRecFNToRaw_postMul_e5_s11 mulAddRecFNToRaw_postMul ( // @[MulAddRecFN.scala 319:15]
+    556   RoundRawFNToRecFN_e5_s11 roundRawFNToRecFN ( // @[MulAddRecFN.scala 339:15]
+    571   assign mulAddRecFNToRaw_preMul_io_a = io_a; // @[MulAddRecFN.scala 322:35]
+
+    602 module ValExec_MulAddRecFN(
+    824   MulAddRecFN_e5_s11 mulAddRecFN ( // @[ValExec_MulAddRecFN.scala 67:29]
+    825     .io_a(mulAddRecFN_io_a),
+    826     .io_b(mulAddRecFN_io_b),
+    827     .io_c(mulAddRecFN_io_c),
+    828     .io_roundingMode(mulAddRecFN_io_roundingMode),
+    829     .io_detectTininess(mulAddRecFN_io_detectTininess),
+    830     .io_out(mulAddRecFN_io_out),
+    831     .io_exceptionFlags(mulAddRecFN_io_exceptionFlags)
+    832   );
+    833   assign io_expected_recOut = {_io_expected_recOut_T_6,io_expected_recOut_rawIn__sig[9:0]}; // @[recFNFromFN.scala 50:41]
+    834   assign io_actual_out = mulAddRecFN_io_out; // @[ValExec_MulAddRecFN.scala 77:19]
+    837   assign io_pass = _io_pass_T_15 & _io_pass_T_16; // @[ValExec_MulAddRecFN.scala 82:75]
+
+
+grep -r ValExec_MulAddRecFN .
+(shopt -s globstar; egrep -s 'ValExec_MulAddRecFN[^_.]' **/*.v) |& less
+MulAddRecFNSpec_MulAddRecF16/20261123170021/dut.v:module ValExec_MulAddRecFN(
+MulAddRecFNSpec_MulAddRecF32/20261123170021/dut.v:module ValExec_MulAddRecFN(
+MulAddRecFNSpec_MulAddRecF64/20261123170021/dut.v:module ValExec_MulAddRecFN(
+
+egrep -v 'wire|assign' MulAddRecFNSpec_MulAddRecF16/20261123170021/dut.v | less
+
+------------------------------------------------------------------------
+https://www.jhauser.us/arithmetic/HardFloat.html
+
+* Can change exp and mant widths like fpgen
+* uses internal "recoded format" but results conform "exactly" to "IEEE Standard"
+* The set of possible formats includes the standard IEEE ones of 16-bit half-precision,
+  32-bit single-precision, 64-bit double-precision, and 128-bit quadruple-precision.
+* can "specialize" to customize for x86, Arm, or RISC-V processors
+* release 1 2019
+* not clear how/whether pipelining works...?
+
+Documentation
+-- 	HardFloat-Verilog.html - Berkeley HardFloat Release 1: Verilog Modules.
+-- 	HardFloat-test-Verilog.html - Berkeley HardFloat Release 1: Testing Using Verilog Simulation.
+-- 	HardFloat-test-Verilator.html - Berkeley HardFloat Release 1: Testing Using Verilator. 
+
+The following archive contains all source code and documentation for Release 1:
+-> 	zip archive, HardFloat-1.zip
+
+% mv ~/Downloads/HardFloat-1.zip ~/tmpdir
+% ls -lh
+total 288K
+-rw-r--r-- 1 steveri users 281K Nov 24 08:39 HardFloat-1.zip
+
+unzip HardFloat-1.zip
+% du -sh
+1.4M    .
+% less HardFloat-1/README.md
+% less HardFloat-1/README.*
+< nothing useful :( >
+% less mulAddRecFN.v
+`include "HardFloat_consts.vi"
+`include "HardFloat_specialize.vi"
+module
+    mulAddRecFNToRaw_preMul#(
+        parameter expWidth = 3, parameter sigWidth = 3
+     43 module
+     44     mulAddRecFNToRaw_preMul#(
+     45         parameter expWidth = 3, parameter sigWidth = 3
+    215 module
+    216     mulAddRecFNToRaw_postMul#(parameter expWidth = 3, parameter sigWidth = 3) (
+    368     mulAddRecFNToRaw#(parameter expWidth = 3, parameter sigWidth = 3) (
+
+% less ../test/source/{mulAddRecFN_spec.v,test_mulAddRecFN.v}
+../test/source/mulAddRecFN_spec.v
+
+
+    181 module
+    182     mulAddRecF16 (
+    183         input [(`floatControlWidth - 1):0] control,
+    184         input [1:0] op,
+    185         input [16:0] a,
+    186         input [16:0] b,
+    187         input [16:0] c,
+    188         input [2:0] roundingMode,
+    189         output [16:0] out,
+    190         output [4:0] exceptionFlags
+    191     );
+    192 
+    193     mulAddRecFN#(5, 11)
+    194         mulAddRecFN(control, op, a, b, c, roundingMode, out, exceptionFlags);
+    195 
+    196 endmodule
+    197 
+
+# OLD/NOTES
+# # Build a json config file and copy it to the container
+# TOPMOD=mulAddRecF16
+# CHIPNAME=hardfloat
+# echo '{
+#   "DESIGN_NAME": "'$TOPMOD'",
+#   "VERILOG_INCLUDE_DIRS": [
+#     "dir::rtl"
+#   ],
+#   "VERILOG_FILES": [
+#     "dir::rtl/mulAddRecF16.v",
+#     "dir::rtl/mulAddRecFN.v",
+#     "dir::rtl/HardFloat_specialize.v",
+#     "dir::rtl/HardFloat_primitives.v",
+#     "dir::rtl/HardFloat_rawFN.v",
+#     "dir::rtl/isSigNaNRecFN.v"
+#    ]
+# }
+# ' > tapeout/$CHIPNAME.json; cat tapeout/$CHIPNAME.json
+# docker cp tapeout/$CHIPNAME.json $container:/my_designs/$CHIPNAME
+# % dexec cat /my_designs/$CHIPNAME/\*.json                          
+# 
+#     "dir::.",
+# 
+# 
+# #     "dir::rtl/HardFloat_consts.vi",
+# #     "dir::rtl/HardFloat_localFuncs.vi",
+# 
+# 
+# #   "VERILOG_INCLUDE_DIRS": [
+# #     "dir::cvfpu/src/common_cells/include",
+# #     "dir::cvfpu/src/common_cells/src"
+# #   ],
+# 
+# # There's no clock in this design...What Will Happen....!!???
+# # CLOCK_PERIOD=100  # 10MHz oh boy
+# # CLOCK_PORT=clk_i   # I dunno
+# #   "CLOCK_PORT": "'$CLOCK_PORT'"
+# #   "CLOCK_PERIOD": '$CLOCK_PERIOD'
+# 
+# CHIPNAME=hardfloat
+# container=steveri_fpgen; echo $container
+# 
+# # Copy verilog, json to docker container
+# dexec mkdir -p /my_designs/$CHIPNAME
+# dexec mkdir -p /my_designs/$CHIPNAME/rtl
+# docker cp tapeout/rtl $container:/my_designs/$CHIPNAME
+# dexec ls -l /my_designs/$CHIPNAME/rtl
+# docker cp tapeout/$CHIPNAME.json $container:/my_designs/$CHIPNAME
+# dexec ls -lR /my_designs/$CHIPNAME/rtl
+# dexec ls -lR /my_designs/$CHIPNAME
+# 
+# dexec="docker exec $container bash --login -c"
+# dir=/my_designs/$CHIPNAME
+# cmd="librelane $CHIPNAME.json"
+# log=$(date +%y%m%d-%H%M).log  # E.g. 2022-10-04.log
+# $dexec "(cd $dir && $cmd |& tee $log)" |& tee tmp.log | less -N
+# 
+# ==============================================================================
+# % /nobackup/steveri/github/FP-Gen/scripts/libresum.sh $container:/my_designs/hardfloat/261124-1430.log
+# /my_designs/hardfloat/261124-1430.log runs/RUN_2026-11-24_23-49-16
+#            DESIGN  mulAddRecF16 (sky130_fd_sc_hd)
+#      CLOCK_PERIOD  10.00ns ( 100MHz )
+#     Critical path  17.59ns ( 56MHz )
+#        Setup/Hold  -10.27ns / 4.60ns (slack, nom_tt)
+#        Complexity  1824 wires, cell_area 17135u
+#           WARNING  Setup violations found
+#                     * min_ff_n40C_1v95   -4.30 ns
+#                     * nom_ff_n40C_1v95   -4.43 ns
+#                     * max_ff_n40C_1v95   -4.56 ns
+#                     * min_ss_100C_1v60  -24.43 ns
+#                     * nom_ss_100C_1v60  -24.77 ns
+#                     * max_ss_100C_1v60  -25.13 ns
+#             ERROR  Setup violations found in tt corner
+#                     * min_tt_025C_1v80  -10.08 ns
+#                     * nom_tt_025C_1v80  -10.27 ns
+#                     * max_tt_025C_1v80  -10.47 ns
+#           WARNING  Max Slew violations found
+#          BUT ALSO "No max slew violations found"
+#            PASSED  Antenna LVS DRC
+#             ERROR  Setup violations found in tt corner
+
+# OLD/NOTES
+# ==============================================================================
+# Problem: skews and such
+# 
+# 1. maybe try duckybot suggestions for how to do a clockless design:
+# 
+# create_clock -name virtual_clk -period 50
+# 
+# 
+# {
+#   "DESIGN_NAME": "async_top",
+#   "VERILOG_FILES": [
+#     "dir::src/async_top.v"
+#   ],
+# 
+#   "CLOCK_PORT": null,
+#   "CLOCK_PERIOD": 50,
+# 
+#   "PNR_SDC_FILE": "dir::constraints.sdc",
+#   "SIGNOFF_SDC_FILE": "dir::constraints.sdc"
+# }
+# constraints.sdc:
+# tcl
+# 
+# # Virtual clock: timing-analysis reference only; it is not connected to a port.
+# create_clock -name virtual_clk -period 50
+
+# OLD/TRASH
+# How fast is the goldurn multiplier
+# bash-5.3# cd RUN_2026-11-25_18-05-24
+# cd 43-openroad-stamidpnr-3
+# 
+# bash-5.3# less 06-yosys-synthesis/mulAddRecF16.nl.v
+# 
+# /nobackup/steveri/github/FP-Gen/steveri/0notes-librefix.txt
+# 
+# % alias sum=/nobackup/steveri/github/FP-Gen/scripts/libresum.sh
+# % dexec ls -lt /my_designs/hardfloat/
+#     -rw-r--r--  1 root  root 1264850 Nov 25 17:22 261125-0915.log
+# % sum $container:/my_designs/hardfloat/261125-0915.log
+# /my_designs/hardfloat/261125-0915.log runs/RUN_2026-11-25_17-16-54
+#            DESIGN  mulAddRecF16 (sky130_fd_sc_hd)
+#      CLOCK_PERIOD  50.00ns ( 20MHz )
+#        Setup/Hold  1000000043329398899964509488475403190272.00ns / 1000000043329398899964509488475403190272.00ns (slack, nom_tt)
+#        Complexity  1824 wires, cell_area 17135u
+#           WARNING  Max Slew violations found
+#           WARNING  Max Cap violations found
+#          BUT ALSO "No max slew violations found"
+#            PASSED  Antenna LVS DRC
+# 
+# bash-5.3# cd 43-openroad-stamidpnr-3
+# 
+# create_clock -name vclk -period 50
+# 
+# set_input_delay  -clock vclk 0 [get_ports {a b}]
+# set_output_delay -clock vclk 0 [get_ports {y}]
+# 
+# set_input_delay  -clock vclk 0 [get_ports {a[*] b[*]}]
+# set_output_delay -clock vclk 0 [get_ports {sum[*]}]
+# 
+# If your SDC parser has trouble with the brackets, list the bit ports explicitly (for example, a[0] a[1] ...).
+# 
+# 
+#         input [(`floatControlWidth - 1):0] control,
+#         input [1:0] op,
+#         input [16:0] a,
+#         input [16:0] b,
+#         input [16:0] c,
+#         input [2:0] roundingMode,
+# 
+#         output [16:0] out,
+#         output [4:0] exceptionFlags
+# 
+# % grep output tapeout/rtl/$TOPMOD.v | tr ',' ' ' | awk '{list = list " " $NF "[*]"; print list}'
+# 
+# echo '
+# # Virtual clock vclk for timing-analysis reference only, it is not connected to a port.
+# create_clock -name vclk -period 50
+# set_input_delay  -clock vclk 0 [get_ports { control[*] op[*] a[*] b[*] c[*] roundingMode[*] }
+# set_output_delay -clock vclk 0 [get_ports { out[*] exceptionFlags[*] }
+# '
+
+# OLD/NOTES
+# 
+# ==============================================================================
+# Problem 1:
+#      1  file containing module: 'compressBy4'                                           
+#      2  file containing module: 'lowMaskLoHi'                                           
+#      3  file containing module: 'compressBy2'                                           
+#      4  file containing module: 'countLeadingZeros'                                     
+#      5  file containing module: 'compressBy2'                                           
+#      6  file containing module: 'lowMaskLoHi'                                           
+#      7  file containing module: 'recFNToRawFN'                                          
+#      8  file containing module: 'isSigNaNRecFN'                                         
+#      9  file containing module: 'recFNToRawFN'                                          
+#     10  file containing module: 'isSigNaNRecFN'                                         
+#     11  file containing module: 'recFNToRawFN'                                          
+#     12  file containing module: 'isSigNaNRecFN'                                         
+#     13  file containing module: 'compressBy4'                                           
+#     14  file containing module: 'lowMaskHiLo'                                           
+#     15  file containing module: 'propagateFloatNaN_mulAdd'                              
+#     16  file containing module: 'roundRawFNToRecFN'                                     
+# 
+# % grep -r 'compressBy4' . | grep param
+# ./HardFloat-1/source/HardFloat_primitives.v:    compressBy4#(parameter inWidth = 1) (
+# 
+# files='
+# compressBy4                                           
+# lowMaskLoHi                                           
+# compressBy2                                           
+# countLeadingZeros                                     
+# compressBy2                                           
+# lowMaskLoHi                                           
+# recFNToRawFN                                          
+# isSigNaNRecFN                                         
+# recFNToRawFN                                          
+# isSigNaNRecFN                                         
+# recFNToRawFN                                          
+# isSigNaNRecFN                                         
+# compressBy4                                           
+# lowMaskHiLo                                           
+# propagateFloatNaN_mulAdd                              
+# roundRawFNToRecFN'
+# 
+# for f in $files; do grep -r $f HardFloat-1/source | grep param | awk '{print $1}'; done | sort | uniq
+# 
+# files='
+# HardFloat-1/source/ARM-VFPv2/HardFloat_specialize.v
+# HardFloat-1/source/HardFloat_primitives.v
+# HardFloat-1/source/HardFloat_rawFN.v
+# HardFloat-1/source/isSigNaNRecFN.v
+# '; cp $files tapeout/rtl
+# docker cp tapeout/rtl $container:/my_designs/$CHIPNAME
+# 
+# files='
+# HardFloat-1/source/ARM-VFPv2/HardFloat_specialize.v
+# HardFloat-1/source/HardFloat_primitives.v
+# HardFloat-1/source/HardFloat_rawFN.v
+# HardFloat-1/source/isSigNaNRecFN.v
+# '
+# for f in $files; do echo '    "dir::rtl/'$(basename $f)'",'; done
+#     "dir::rtl/HardFloat_specialize.v",
+#     "dir::rtl/HardFloat_primitives.v",
+#     "dir::rtl/HardFloat_rawFN.v",
+#     "dir::rtl/isSigNaNRecFN.v",

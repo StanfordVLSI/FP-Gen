@@ -1,0 +1,432 @@
+FPNEW/CVFPU
+https://github.com/openhwfoundation/cvfpu (FPNew)
+
+Executive summary:
+- It's a complete FPU including division etc., designed to be included in RISC-V projects.
+- no obvious easy quick-start, as opposed to e.g. fpgen's one-button "git clone && make run" 
+- Can use pipe_config_t=DISTRIBUTED to create a pipelined unit maybe...
+- weird license "SolderPad" "a permissive license based on Apache 2.0"
+- nice and compact, complete repo and submod take up less than 15MB disk space (!)
+- no generator needed, everything is driven by SV parameters
+- gave up trying to run librelane tapeout, could not get through yosys synthesis stage
+- yosys died trying to parse SV packages e.g. "fp_new_pkg"
+
+   2. Executing Verilog-2005 frontend:cvfpu/src/fpnew_cast_multi.sv:19:
+   ERROR: syntax error, unexpected TOK_PACKAGESEP, expecting ')' or ',' or '='                          
+
+     18 module fpnew_cast_multi #(
+     19   parameter fpnew_pkg::fmt_logic_t   FpFmtConfig  = '1,
+     20   parameter fpnew_pkg::ifmt_logic_t  IntFmtConfig = '1,
+
+future work, could maybe try using zachjs/sv2v to "purify" the SV down to plain verilog
+
+See related/0notes/0notes-fpnew.txt for details
+
+
+
+
+------------------------------------------------------------------------
+NOTES
+
+
+No obvious easy quick-start, as opposed to e.g. fpgen's one-button "git clone && make run" 
+
+It's a complete FPU including division etc., designed to be included in RISC-V projects.
+
+Can use pipe_config_t=DISTRIBUTED to create a pipelined unit maybe...
+
+Main configuration of the FPU is done through parameters on the
+fpnew_top module. A default selection of formats and features is
+defined in the package and can be controlled through these
+parameters. Furthermore, the project package fpnew_pkg can be modified
+to provide even more custom formats to the FPU.
+
+FPnew is released under the SolderPad Hardware License, which is a
+permissive license based on Apache 2.0. Please refer to the SolderPad
+license file for further information.
+
+ISSUE is it possible that fpnew could have a one-button testbench that
+would quickly run the design through a quick verification pass...I'm
+thinking of something like the "make run" command in the FP-Gen project
+<link to quick-start section of README>
+, which 1) builds the default configuration and then 2) runs a quick
+PASS/FAIL testbench using either verilator or synopsys tools...also see
+<action> where github runs the test as part of the repo CI on every check-in etc.
+
+% git clone https://github.com/openhwfoundation/cvfpu
+% du -sh cvfpu/
+    8.2M    cvfpu/
+
+% cd cvfpu; git submodule update --init --recursive
+% du -sh .
+12M     .
+
+
+------------------------------------------------------------------------
+HOW TO
+
+See ~/0notes/librelane.txt for setup info
+
+CHIPNAME=fpnew
+container=steveri_$CHIPNAME; echo $container
+# (next time use fpgen-steveri)
+
+# Point to top module
+TOP=$CHIPNAME/src/fpnew_top.sv
+TOPMOD=fpnew_top
+
+# Build a json config file and copy it to the container
+CLOCK_PERIOD=100  # 10MHz oh boy
+CLOCK_PORT=clk_i   # I dunno
+echo '{
+  "DESIGN_NAME": "'$TOPMOD'",
+  "VERILOG_INCLUDE_DIRS": [
+    "dir::cvfpu/src/common_cells/include",
+    "dir::cvfpu/src/common_cells/src"
+  ],
+  "VERILOG_FILES": [
+    "dir::cvfpu/src/pnew_pkg.sv",
+    "dir::cvfpu/src/pnew_top.sv",
+    "dir::cvfpu/src/*.sv",
+    "dir::cvfpu/src/common_cells/src/*.sv",
+    "dir::cvfpu/vendor/opene906/E906_RTL_FACTORY/gen_rtl/clk/rtl/gated_clk_cell.v",
+    "dir::cvfpu/vendor/opene906/E906_RTL_FACTORY/gen_rtl/fdsu/rtl/*.v",
+    "dir::cvfpu/vendor/opene906/E906_RTL_FACTORY/gen_rtl/fpu/rtl/*.v",
+    "dir::cvfpu/vendor/openc910/C910_RTL_FACTORY/gen_rtl/vfdsu/rtl/*.v"
+   ],
+  "CLOCK_PERIOD": '$CLOCK_PERIOD',
+  "CLOCK_PORT": "'$CLOCK_PORT'"
+}
+' > /tmp/$CHIPNAME.json; cat /tmp/$CHIPNAME.json
+docker cp /tmp/$CHIPNAME.json $container:/my_designs/$CHIPNAME
+
+dexec="docker exec $container bash --login -c"
+dir=/my_designs/$CHIPNAME
+cmd="librelane $CHIPNAME.json"
+log=$(date +%y%m%d-%H%M).log  # E.g. 2022-10-04.log
+$dexec "(cd $dir && $cmd |& tee $log)" |& tee tmp.log | less -N
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+==============================================================================
+==============================================================================
+==============================================================================
+
+# Ask duckybot to make a list suitable for librelane:
+"VERILOG_FILES": [
+  "dir::src/*.sv",
+  "dir::src/common_cells/include/common_cells/*.svh",
+  "dir::vendor/opene906/E906_RTL_FACTORY/gen_rtl/clk/rtl/gated_clk_cell.v",
+  "dir::vendor/opene906/E906_RTL_FACTORY/gen_rtl/fdsu/rtl/*.v",
+  "dir::vendor/opene906/E906_RTL_FACTORY/gen_rtl/fpu/rtl/*.v",
+  "dir::vendor/openc910/C910_RTL_FACTORY/gen_rtl/vfdsu/rtl/*.v"
+]
+
+
+% less $TOPDIR/src_files.yml 
+fpnew:
+  incdirs: [
+    ../common_cells/include,
+  ]
+  files: [
+    src/fpnew_pkg.sv,
+    src/fpnew_cast_multi.sv,
+    src/fpnew_classifier.sv,
+    vendor/opene906/E906_RTL_FACTORY/gen_rtl/clk/rtl/gated_clk_cell.v,
+    vendor/opene906/E906_RTL_FACTORY/gen_rtl/fdsu/rtl/pa_fdsu_ctrl.v,
+    vendor/opene906/E906_RTL_FACTORY/gen_rtl/fdsu/rtl/pa_fdsu_ff1.v,
+    vendor/opene906/E906_RTL_FACTORY/gen_rtl/fdsu/rtl/pa_fdsu_pack_single.v,
+    ...
+
+
+# PWD=~/projects/tmp/cvfpu
+% ls -d1 $(find * -name src -o -name common_cells -o -name vendor)
+src/
+src/common_cells/
+src/common_cells/include/common_cells/
+src/common_cells/src/
+vendor/
+
+dirs='
+src/
+src/common_cells/
+src/common_cells/include/common_cells/
+src/common_cells/src/
+'
+for d in $dirs; do (echo DIR $d && ls $d | sed 's/^/  /'); done | less
+
+DIR src/
+  common_cells/
+  fpnew_cast_multi.sv
+  fpnew_classifier.sv
+  ...
+
+DIR src/common_cells/
+  Bender.yml
+  CHANGELOG.md
+
+DIR src/common_cells/include/common_cells/
+  assertions.svh
+  registers.svh
+
+DIR src/common_cells/src/
+  addr_decode_dync.sv
+  addr_decode_napot.sv
+  addr_decode.sv
+  ...
+
+
+DIR src/
+common_cells/
+fpnew_cast_multi.sv
+fpnew_classifier.sv
+
+
+common_cells/
+fpnew_cast_multi.sv
+fpnew_classifier.sv
+...
+
+
+==============================================================================
+NOTES
+
+
+
+
+==============================================================================
+PROBLEM 3:
+
+   5184 2. Executing Verilog-2005 frontend:                                             
+   5188 /my_designs/fpnew/cvfpu/src/fpnew_cast_multi.sv:19: ERROR: syntax error,        
+   5189 unexpected TOK_PACKAGESEP, expecting ')' or ',' or '='                          
+
+echo $log
+dexec ls -lt $dir/runs
+drwxr-xr-x 8 root root 4096 Nov 20 19:33 RUN_2026-11-20_19-32-59
+dexec ls $dir/runs/RUN_2026-11-20_19-32-59
+dexec ls -R $dir/runs/RUN_2026-11-20_19-32-59
+$dexec "ls $dir/runs/RUN_2026-11-20_19-32-59/8/state*"
+
+
+   5184 2. Executing Verilog-2005 frontend:                                             
+   5188 /my_designs/fpnew/cvfpu/src/fpnew_cast_multi.sv:19: ERROR: syntax error,        
+   5189 unexpected TOK_PACKAGESEP, expecting ')' or ',' or '='                          
+
+% less -N src/fpnew_cast_multi.sv
+
+     18 module fpnew_cast_multi #(
+     19   parameter fpnew_pkg::fmt_logic_t   FpFmtConfig  = '1,
+     20   parameter fpnew_pkg::ifmt_logic_t  IntFmtConfig = '1,
+     21   // FPU configuration
+     22   parameter int unsigned             NumPipeRegs = 0,
+     23   parameter fpnew_pkg::pipe_config_t PipeConfig  = fpnew_pkg::BEFORE,
+     24   parameter type                     TagType     = logic,
+     25   parameter type                     AuxType     = logic,
+     26   // Do not change
+     27   localparam int unsigned WIDTH = fpnew_pkg::maximum(fpnew_pkg::max_fp_width(FpFmtConfig),
+     28                                                      fpnew_pkg::max_int_width(IntFmtConfig)),
+     29   localparam int unsigned NUM_FORMATS = fpnew_pkg::NUM_FP_FORMATS,
+     30   localparam int unsigned ExtRegEnaWidth = NumPipeRegs == 0 ? 1 : NumPipeRegs
+     31 ) (
+
+
+% dexec cat /my_designs/fpnew/runs/RUN_2026-11-20_19-32-59/05-yosys-jsonheader/yosys-jsonheader.log | less
+
+2. Executing Verilog-2005 frontend: /my_designs/fpnew/cvfpu/src/fpnew_cast_multi.sv
+Parsing SystemVerilog input from `/my_designs/fpnew/cvfpu/src/fpnew_cast_multi.sv' to AST representation.
+/my_designs/fpnew/cvfpu/src/fpnew_cast_multi.sv:19: ERROR: syntax error, unexpected TOK_PACKAGESEP, expecting ')' or ',' or '='
+
+% dexec ls -l /my_designs/fpnew/runs/RUN_2026-11-20_19-32-59/05-yosys-jsonheader
+
+yosys -y
+/nix/store/ps0r3qpgjh1lqyqacra33rvxsjgkd874-python3-3.13.9-env/lib/python3.13/site-packages/librelane/scripts/pyosys/json_header.py
+-- --config-in
+/my_designs/fpnew/runs/RUN_2026-11-20_19-32-59/05-yosys-jsonheader/config.json
+--extra-in
+/my_designs/fpnew/runs/RUN_2026-11-20_19-32-59/05-yosys-jsonheader/extra.json
+--output
+/my_designs/fpnew/runs/RUN_2026-11-20_19-32-59/05-yosys-jsonheader/fpnew_top.h.json
+
+==============================================================================
+PROBLEM 2:
+
+%Error: /my_designs/fpnew/cvfpu/src/common_cells/src/lzc.sv:25:38: Package/class
+for ':: reference' not found: 'cf_math_pkg'                                     
+   25 |   parameter int unsigned CNT_WIDTH = cf_math_pkg::idx_width(WIDTH)      
+      |                                      ^~~~~~~~~~~                        
+        /my_designs/fpnew/cvfpu/src/fpnew_cast_multi.sv:290:1: ...
+        In file included from 'fpnew_cast_multi.sv'                                             
+
+% dexec find /my_designs/fpnew/cvfpu/ | grep math
+/my_designs/fpnew/cvfpu/src/common_cells/src/cf_math_pkg.sv
+
+% less -N src/common_cells/src/cf_math_pkg.sv
+     18 package cf_math_pkg;
+
+% less -N src/fpnew_cast_multi.sv
+     16 `include "common_cells/registers.svh"
+
+% less -N src/common_cells/src/lzc.sv
+      5 `include "common_cells/assertions.svh"
+ 
+-------------------------------------------------------
+SOLUTION:
+FIXME this is a bad solution methinks
+  "VERILOG_FILES": [
+    "dir::cvfpu/src/common_cells/src/*.sv",
+
+
+
+
+==============================================================================
+PROBLEM 1:
+
+%Error-MODMISSING: /my_designs/fpnew/cvfpu/src/fpnew_cast_multi.sv:285:3: Cannot
+find file containing module: 'lzc'                                              
+  285 |   lzc #(                                                                
+
+%Error-MODMISSING: /my_designs/fpnew/cvfpu/src/fpnew_fma.sv:517:3: Cannot find  
+file containing module: 'lzc'                                                   
+  517 |   lzc #(                                                                
+      |   ^~~                                                                   
+
+%Error-MODMISSING: /my_designs/fpnew/cvfpu/src/fpnew_opgroup_block.sv:228:3:    
+Cannot find file containing module: 'rr_arb_tree'                               
+  228 |   rr_arb_tree #(                                                        
+      |   ^~~~~~~~~~~                                                           
+
+%Error-MODMISSING: /my_designs/fpnew/cvfpu/src/fpnew_top.sv:173:3: Cannot find  
+file containing module: 'rr_arb_tree'                                           
+  173 |   rr_arb_tree #(                                                        
+      |   ^~~~~~~~~~~                                                           
+
+%Error: Exiting due to 4 error(s)                                               
+
+-------------------------------------------------------
+SOLUTION:
+
+% dexec find /my_designs/fpnew/cvfpu/ | grep lz
+/my_designs/fpnew/cvfpu/src/common_cells/src/lzc.sv
+
+
+"VERILOG_INCLUDE_DIRS": [
+    "dir::cvfpu/src/common_cells/src"
+==============================================================================
+
+
+
+
+
+
+/my_designs/fpnew/cvfpu/src/common_cells/src/lzc.sv
+
+
+
+
+
+#     "dir::cvfpu/src/common_cells/include/common_cells"
+#     "dir::cvfpu/src/common_cells/include/common_cells/*.svh",
+#     "dir::cvfpu/src/common_cells/include/",
+
+%Error: /my_designs/fpnew/cvfpu/src/fpnew_cast_multi.sv:16:10: Cannot find      
+include file: 'common_cells/registers.svh'                                      
+   16 | `include "common_cells/registers.svh"                                   
+
+
+
+==============================================================================
+==============================================================================
+==============================================================================
+TRASH
+
+trash - duckybot just says oops oh it looks like yosys does not suppor packages
+# ------------------------------------------------------------------------
+# search for yosys error TOK_PACKAGESEP
+# yosys error TOK_PACKAGESEP
+# 
+# duckybot: the error is this
+# /my_designs/fpnew/cvfpu/src/fpnew_cast_multi.sv:19: ERROR: syntax
+# error, unexpected TOK_PACKAGESEP, expecting ')' or ',' or '='
+# 
+# and the code looks like this:
+# 
+#      18 module fpnew_cast_multi #(
+#      19   parameter fpnew_pkg::fmt_logic_t   FpFmtConfig  = '1,
+#      20   parameter fpnew_pkg::ifmt_logic_t  IntFmtConfig = '1,
+#      21   // FPU configuration
+#      22   parameter int unsigned             NumPipeRegs = 0,
+#      23   parameter fpnew_pkg::pipe_config_t PipeConfig  = fpnew_pkg::BEFORE,
+#      24   parameter type                     TagType     = logic,
+#      25   parameter type                     AuxType     = logic,
+#      26   // Do not change
+#      27   localparam int unsigned WIDTH = fpnew_pkg::maximum(fpnew_pkg::max_fp_width(FpFmtConfig),
+#      28                                                      fpnew_pkg::max_int_width(IntFmtConfig)),
+#      29   localparam int unsigned NUM_FORMATS = fpnew_pkg::NUM_FP_FORMATS,
+#      30   localparam int unsigned ExtRegEnaWidth = NumPipeRegs == 0 ? 1 : NumPipeRegs
+#      31 ) (
+# 
+# 
+# read_verilog -sv src/fpnew_pkg.sv
+# read_verilog -sv src/fpnew_cast_multi.sv
+
+trash
+# echo CHIPNAME=$CHIPNAME
+# echo TOPDIR=$TOPDIR
+# echo TOP=$TOP
+# 
+# ls $TOPDIR
+# 
+# # Make a new docker container
+# function new_container { true; }
+# container=steveri_$top
+# 
+# # Assemble the verilog in one place
+# # docker cp $FPU/srmul.v $container:/tmp  # "Successfully copied 6.14kB"
+# top=<dir>
+# docker cp $top $container:/my_designs/
+# 
+# 
+# From /nobackup/steveri/github/FP-Gen/scripts/librelane.sh :
+# if new_container; then
+#     INFO 'Install librelane in docker container "$container"'
+#     docker exec $container git clone https://github.com/librelane/librelane/ ./librelane
+#     docker exec $container nix-shell ./librelane/shell.nix
+#     docker exec $container mkdir -p ./my_designs/fpgen
+# fi
+
+trash
+# /my_designs/fpnew/cvfpu/src/common_cells/registers.svh
+# 
+# dexec="docker exec $container bash --login -c"
+# dir=/my_designs/$CHIPNAME
+# cmd="librelane $CHIPNAME.json"
+# log=$(date +%H%M).log  # E.g. 2022-10-04.log
+# 
+# # docker exec $container bash --login -c '(cd /my_designs/'$CHIPNAME' && librelane '$CHIPNAME'.json |& tee '$log')'
+# echo "dexec '(cd $dir && $cmd |& tee $log)'"
+# $dexec "(cd $dir && $cmd |& tee $log)" > tmp.log &
+# tail -f tmp.log
+# 
+#                     '/my_designs/fpnew/src/*.sv' does not exist                 
+# $dexec ls -l /my_designs/fpnew/src
+# 
+# #  "VERILOG_FILES": ["dir::rtl/*.v"],
+# #  "CLOCK_PORT": "clk"
+# 
+# # Set TOPDIR=top-level verilog directory
+# TOPDIR=/home/steveri/projects/tmp/cvfpu/src
+# 
+# # Will need to know where is top...riiight?
+
