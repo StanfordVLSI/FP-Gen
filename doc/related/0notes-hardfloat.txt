@@ -124,11 +124,11 @@ dexec ls -l /my_designs/$CHIPNAME/rtl
 
 # Build a constraints file b/c muladd unit has no clock
 echo '
-# Virtual clock vclk for timing-analysis reference only, it is not connected to a port.
-create_clock -name vclk -period 50
-set_input_delay  -clock vclk 0 [ get_ports {control[*] op[*] a[*] b[*] c[*] roundingMode[*]} ]
-set_output_delay -clock vclk 0 [ get_ports {out[*] exceptionFlags[*]} ]
-' > tapeout/rtl/constraints.sdc; cat tapeout/rtl/constraints.sdc
+    # Virtual clock vclk for timing-analysis reference only, it is not connected to a port.
+    create_clock -name vclk -period 50
+    set_input_delay  -clock vclk 0 [ get_ports {control[*] op[*] a[*] b[*] c[*] roundingMode[*]} ]
+    set_output_delay -clock vclk 0 [ get_ports {out[*] exceptionFlags[*]} ]
+' | sed 's/^  *//' > tapeout/rtl/constraints.sdc; cat tapeout/rtl/constraints.sdc
 docker cp tapeout/rtl/constraints.sdc $container:/my_designs/$CHIPNAME/rtl
 docker exec $container ls -l /my_designs/$CHIPNAME/rtl
 
