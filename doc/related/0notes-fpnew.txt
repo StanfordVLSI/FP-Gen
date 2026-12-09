@@ -22,8 +22,24 @@ future work, could maybe try using zachjs/sv2v to "purify" the SV down to plain 
 
 See related/0notes/0notes-fpnew.txt for details
 
+  WHO     ETH Zurich and University of Bologna? 2019? Stefan Mach?
+  PREC    ANY (SV parms(!), 0 overhead for spearate generator)
+  SIZE    ? (yosys died trying to parse SV packages e.g. "fp_new_pkg")
+  CPATH   ?
+  LATENCY ? Can use pipe_config_t=DISTRIBUTED to create a pipelined unit maybe...?
+  NLINES  20K maybe, spread across multiple files and directories
+  IEEE    yes
+  LICENSE SolderPad / "a permissive license based on Apache 2.0"
 
 
+bash-5.3# wc -l cvfpu/src/common_cells/include/common_cells/*
+  216 cvfpu/src/common_cells/include/common_cells/assertions.svh
+  262 cvfpu/src/common_cells/include/common_cells/registers.svh
+  478 total
+bash-5.3# wc -l cvfpu/src/common_cells/src/*.sv
+ 10009 total
+bash-5.3# wc -l cvfpu/vendor/opene906/E906_RTL_FACTORY/gen_rtl/clk/rtl/gated_clk_cell.v cvfpu/vendor/opene906/E906_RTL_FACTORY/gen_rtl/fdsu/rtl/*.v cvfpu/vendor/opene906/E906_RTL_FACTORY/gen_rtl/fpu/rtl/*.v cvfpu/vendor/openc910/C910_RTL_FACTORY/gen_rtl/vfdsu/rtl/*.v
+ 11444 total
 
 ------------------------------------------------------------------------
 NOTES

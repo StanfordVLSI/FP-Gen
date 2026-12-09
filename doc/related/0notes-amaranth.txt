@@ -3,7 +3,7 @@
 https://github.com/key2/amaranth-fp
 * precisions": ["bf16", "sp32", "dp64", "other"],
 * pipeline_depth": "Configurable; fixed per operator and build(?)
-* pipeline latencies add7, mul5, fma9
+* pipeline latencies add7, mul5, fma9, ieee-fma11
 * Python-based Amaranth generator produces Verilog code
 * "IEEE-format support and IEEE-native variants are documented..."
 * "...full IEEE compliance is not asserted for every operator"
@@ -11,6 +11,12 @@ https://github.com/key2/amaranth-fp
 * repo is small, but then .venv balloons up to 200M after installation
 * 60M for numpy, 30M for wasmtime(?), 12M for yosys etc.
 
+  SIZE    35K
+  CPATH   25ns
+  LATENCY 275ns (11 stages)
+  NLINES  3143 lines top.v
+  IEEE    90% ?
+  LICENSE BSD-2-Clause
 
 ### COMMENTS
 
@@ -91,8 +97,14 @@ apt install gawk less  # (3M) Requirements for e.g. "hq" command
 
 # Python, git, curl (120M)
 apt update; apt upgrade
+apt install gawk less  # (3M) Requirements for e.g. "hq" command
 apt install git python3 curl  # 121M
+# - geographic area 2, city 86
 update-alternatives --install /usr/bin/python python /usr/bin/python3 1
+
+# yosys No use pip install below
+# apt update && apt install yosys (250M)
+
 
 # pdm requires venv
 apt install python3.12-venv  # for pdm: 3M
@@ -138,7 +150,8 @@ cat << 'EOF' | sed 's/^    //' > fma.py
     from amaranth_fp.conversions import InputIEEE, OutputIEEE
 
     # Build it
-    fmt = FPFormat.half()  # 5-bit exponent, 10-bit mantissa
+    # fmt = FPFormat.half()  # 5-bit exponent, 10-bit mantissa
+    fmt = FPFormat.single()  # 8-bit exponent, 23-bit fraction
     fma = IEEEFPFMA(fmt)
     print(f"// FMA latency: {fma.latency} cycles\n")
 
@@ -148,7 +161,10 @@ cat << 'EOF' | sed 's/^    //' > fma.py
     print(output)
 EOF
 cat fma.py
+
+python3 -m pip install amaranth-yosys
 python3 fma.py |& tee fma.v | less -N
+# 3713 lines of verilog, about half comments maybe
 
 # Copy verilog from container to host
 # From host window do: docker cp $container:/amaranth-fp/fma/fma.v .
@@ -157,7 +173,8 @@ python3 fma.py |& tee fma.v | less -N
 ### HOW-TO generate verilog for IEEE FMA, part 3: tapeout
 
 # Change name to match top module
-mv fma.v top.v
+mv ~/fma.v top.v.sp32
+cp  top.v.sp32  top.v
 
 # Use pre-built librelane container
 container=steveri_fpnew
@@ -168,6 +185,7 @@ echo "dexec='$dexec'"
 CHIPNAME=amaranth
 dir=/my_designs/$CHIPNAME
 dexec mkdir $dir
+dexec find $dir
 
 # Build a json config file and copy it to the container
 TOP=$CHIPNAME/src/top.v
@@ -190,14 +208,20 @@ docker cp $CHIPNAME.json $container:$dir; dexec ls -lR $dir
 
 # Copy the verilog from the staging area to a prebuilt librelane container
 dexec mkdir -p $dir/rtl
-docker cp top.v $container:$dir/rtl
+docker cp top.v $container:$dir/rtl/top.v.sp32
+dexec head $dir/rtl/top.v.sp32 $dir/rtl/top.v.bf16
+#   input [31:0] b;
+#   input [15:0] b;
+dexec cp $dir/rtl/top.v.sp32 $dir/rtl/top.v
+dexec grep input $dir/rtl/top.v | grep b
+
 dexec ls -l /my_designs/$CHIPNAME/rtl
 dexec ls -lR $dir
 
 # Use librelane container to build GDSII tape
 cmd="librelane $CHIPNAME.json"
 log=$(date +%y%m%d-%H%M).log  # E.g. 2022-10-04.log
-$dexec "(cd $dir && $cmd |& tee $log)" |& tee tmp.log | less -N
+$dexec "(cd $dir && $cmd |& tee $log)" |& tee tmp32.log | less -N
 
 ==============================================================================
 ### HOW-TO generate verilog for IEEE FMA, part 3: tapeout results
@@ -206,6 +230,21 @@ $dexec "(cd $dir && $cmd |& tee $log)" |& tee tmp.log | less -N
 alias sum=/nobackup/steveri/github/FP-Gen/scripts/libresum.sh
 sum $container:$dir/$log
 
+------------------------------------------------------------------------
+SP32 RESULTS
+/my_designs/amaranth/261209-0810.log runs/RUN_2026-12-09_16-11-20
+           DESIGN  top (sky130_fd_sc_hd)
+     CLOCK_PERIOD  100.00ns ( 10MHz )
+    Critical path  26.90ns ( 37MHz )
+       Setup/Hold  71.94ns / 0.31ns (slack, nom_tt)
+       Complexity  8101 wires, cell_area 87538u
+          WARNING  Max Slew violations found
+          WARNING  Max Cap violations found
+         BUT ALSO "No max slew violations found"
+           PASSED  Antenna LVS DRC
+
+------------------------------------------------------------------------
+BF16 RESULTS
 /my_designs/amaranth/261201-1154.log runs/RUN_2026-12-01_19-54-29
            DESIGN  top (sky130_fd_sc_hd)
      CLOCK_PERIOD  100.00ns ( 10MHz )
@@ -216,7 +255,6 @@ sum $container:$dir/$log
           WARNING  Max Cap violations found
          BUT ALSO "No max slew violations found"
            PASSED  Antenna LVS DRC
-
 
 ==============================================================================
 ### NOTES

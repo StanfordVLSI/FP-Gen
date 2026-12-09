@@ -8,6 +8,18 @@ https://github.com/dawsonjon/fpu
 * unpipelined, requires multiple cycles depending on operand alignment and normalization
 * MIT license
 
+  PREC    sp32
+  SIZE    44K
+  CPATH   25ns
+  LATENCY ? (iterative + separate mul, add)
+  NLINES  550 lines multiplier.v + adder.v
+  IEEE    yes
+  LICENSE MIT
+
+
+
+
+
 ABOUT: "synthesiseable ieee 754 floating point library in verilog"
 
 No apparent mul-add unit, has separate multiplier.v and adder.v though
@@ -94,7 +106,4 @@ sum $container:$dir/$log
           WARNING  Max Cap violations found
          BUT ALSO "No max slew violations found"
            PASSED  Antenna LVS DRC
-
-
-
 

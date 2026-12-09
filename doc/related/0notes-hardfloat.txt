@@ -1,6 +1,25 @@
 # FINAL SUMMARY
 - small simple unpipelined muladd runs at 50MHz, not at all bad IMO
 
+------------------------------------------------------------------------
+32-bit result
+/my_designs/hardfloat/261209-0715.log runs/RUN_2026-12-09_15-15-39
+           DESIGN  mulAddRecF32 (sky130_fd_sc_hd)
+     CLOCK_PERIOD  50.00ns ( 20MHz )
+    Critical path  24.46ns ( 40MHz )
+       Setup/Hold  24.83ns / 1.04ns (slack, nom_tt)
+       Complexity  5353 wires, cell_area 49982u
+          WARNING  Setup violations found
+                    * min_ss_100C_1v60   -1.52 ns
+                    * nom_ss_100C_1v60   -1.98 ns
+                    * max_ss_100C_1v60   -2.44 ns
+          WARNING  Max Slew violations found
+          WARNING  Max Cap violations found
+         BUT ALSO "No max slew violations found"
+           PASSED  Antenna LVS DRC
+
+------------------------------------------------------------------------
+17-bit result?
 /my_designs/hardfloat/261125-0959.log runs/RUN_2026-11-25_18-05-24
            DESIGN  mulAddRecF16 (sky130_fd_sc_hd)
      CLOCK_PERIOD  50.00ns ( 20MHz )
@@ -22,6 +41,16 @@ https://www.jhauser.us/arithmetic/HardFloat.html (system verilog version)
   * uses internal "recoded format" but results conform "exactly" to "IEEE Standard"
   * UC Regents BSD-style license
   * librelane generates GDSII tape with minimal effort
+
+  WHO     John R. Hauser / UCBerkeley, 2019
+  PREC    ANY (2M for jhauser.us version, 200MB for ucb.bar Scala/Chisel version)
+  SIZE    17K
+  CPATH   20ns
+  LATENCY 20ns (unpipelined) (!!!)
+  NLINES  1400?
+  IEEE    yes
+  LICENSE UC Regents BSD-style license
+
 
 ==============================================================================
 # DETAILS
@@ -70,13 +99,91 @@ Scala version has simple one-button "make"
 - after "make": 50M plus 120M hidden in home dir
 - builds e.g. MulAddRecFNSpec_MulAddRecF16/20261123170021/dut.v = 843 lines of verilog code
 
-
 ==============================================================================
-# HOW TO TAPEOUT using librelane
+# Tapeout 32-bit muladd
 
-cd /nobackup/steveri/tmpdir/hardfloat; mkdir -p tapeout
+cd /nobackup/steveri/tmpdir/hardfloat; mkdir -p tapeout/rtl
 
 # Build a top-level module (extracted verbatim from test/source/mulAddRecFN_spec.v)
+cat << 'EOF' > tapeout/rtl/mulAddRecF32.v
+`include "HardFloat_consts.vi"
+`include "HardFloat_specialize.vi"
+
+module
+    mulAddRecF32 (
+        input [(`floatControlWidth - 1):0] control,
+        input [1:0] op,
+        input [31:0] a,
+        input [31:0] b,
+        input [31:0] c,
+        input [2:0] roundingMode,
+        output [31:0] out,
+        output [4:0] exceptionFlags
+    );
+
+    mulAddRecFN#(8, 23)
+        mulAddRecFN(control, op, a, b, c, roundingMode, out, exceptionFlags);
+endmodule
+EOF
+cat -n tapeout/rtl/mulAddRecF32.v
+
+# Copy the verilog to a staging area (see below)
+ls -lt tapeout/rtl
+
+# Copy the verilog from the staging area to a prebuilt librelane container
+container=steveri_fpnew; CHIPNAME=hardfloat
+docker cp tapeout/rtl $container:/my_designs/$CHIPNAME
+dexec ls -l /my_designs/$CHIPNAME/rtl
+
+# Build a constraints file b/c muladd unit has no clock (see below)
+docker exec $container ls -l /my_designs/$CHIPNAME/rtl/constraints.sdc
+
+# Build a json config file and copy it to the container
+TOPMOD=mulAddRecF16; CHIPNAME=hardfloat; echo '{
+  "DESIGN_NAME": "mulAddRecF32",
+  "CLOCK_PORT": null,
+  "CLOCK_PERIOD": 50,
+  "VERILOG_INCLUDE_DIRS": [
+    "dir::rtl"
+  ],
+  "VERILOG_FILES": [
+    "dir::rtl/mulAddRecF32.v",
+    "dir::rtl/mulAddRecFN.v",
+    "dir::rtl/HardFloat_specialize.v",
+    "dir::rtl/HardFloat_primitives.v",
+    "dir::rtl/HardFloat_rawFN.v",
+    "dir::rtl/isSigNaNRecFN.v"
+   ],
+  "PNR_SDC_FILE": "dir::rtl/constraints.sdc",
+  "SIGNOFF_SDC_FILE": "dir::rtl/constraints.sdc"
+}
+' > tapeout/$CHIPNAME.json; cat tapeout/$CHIPNAME.json
+docker cp tapeout/$CHIPNAME.json $container:/my_designs/$CHIPNAME
+
+# Use librelane container to build GDSII tape (see below)
+# Interpret the results using "libresum" from github FP-Gen repo (see below)
+
+/my_designs/hardfloat/261209-0715.log runs/RUN_2026-12-09_15-15-39
+           DESIGN  mulAddRecF32 (sky130_fd_sc_hd)
+     CLOCK_PERIOD  50.00ns ( 20MHz )
+    Critical path  24.46ns ( 40MHz )
+       Setup/Hold  24.83ns / 1.04ns (slack, nom_tt)
+       Complexity  5353 wires, cell_area 49982u
+          WARNING  Setup violations found
+                    * min_ss_100C_1v60   -1.52 ns
+                    * nom_ss_100C_1v60   -1.98 ns
+                    * max_ss_100C_1v60   -2.44 ns
+          WARNING  Max Slew violations found
+          WARNING  Max Cap violations found
+         BUT ALSO "No max slew violations found"
+           PASSED  Antenna LVS DRC
+
+
+==============================================================================
+# HOW TO TAPEOUT using librelane (bfloat 16-bit)
+
+# Build a top-level module (extracted verbatim from test/source/mulAddRecFN_spec.v)
+# ERROR/TODO/FIXME looks like we built a 17-bit multiplier :(
 cat << 'EOF' > tapeout/mulAddRecF16.v
 `include "HardFloat_consts.vi"
 `include "HardFloat_specialize.vi"
@@ -103,7 +210,6 @@ cat -n tapeout/mulAddRecF16.v
 # Copy the verilog to a staging area
 cd /nobackup/steveri/tmpdir/hardfloat
 gunzip HardFloat-1.zip
-mkdir -p tapeout
 HF=HardFloat-1
 sources="
     $HF/source/*.vi
@@ -175,6 +281,9 @@ sum $container:/my_designs/hardfloat/$log
           WARNING  Max Cap violations found
          BUT ALSO "No max slew violations found"
            PASSED  Antenna LVS DRC
+
+
+
 
 
 ==============================================================================

@@ -7,10 +7,11 @@ https://github.com/nishthaparashar/Floating-Point-ALU-in-Verilog
 - "Copyright 2019 Sheetal Swaroop Burada"
 - sp32 only
 
-SIZE    43K
-CPATH   25ns
-LATENCY 25ns
-SOURCE  342 lines of verilog
+  SIZE    43K
+  CPATH   25ns
+  LATENCY 25ns
+  SOURCE  342 lines of verilog
+  IEEE    5% at best maybe
 
 # This might be the smallest one yet!
 % wc -l Multiplication.v ../dawson/multiplier.v

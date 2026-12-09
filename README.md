@@ -53,6 +53,9 @@ you should be able to find it by doing `"docker ps"` etc.
     make clean tapeout SIMULATOR=VCS  # Option 2: Use Synopsys VCS simulator
 ```
 
+Also see <doc/0notes-tapeout.md>
+
+
 ## DETAILED INFO
 
 ### To run the generator:
@@ -74,6 +77,8 @@ you should be able to find it by doing `"docker ps"` etc.
 ```
 _[1] The default configuration is a double-precision 7-cycle FMA (fused mul-add)
 unit with 3-cycle pipelined Wallace-tree Booth-2 multiplier._
+
+Also see <SysCfgs/README.md>
 
 
 <!--
