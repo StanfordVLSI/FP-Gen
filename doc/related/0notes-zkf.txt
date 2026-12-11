@@ -1,0 +1,37 @@
+https://github.com/Zubax/zkf
+* uses its own format for FP numbers "not all states are mappable [to IEEE format]"
+* Python-based Amaranth generator (like flopoco, amaranth-fp) can produce Verilog
+* precisions": ["bf16", "sp32", "dp64", "other"]
+* pipeline_depth": "Configurable; fixed per operator and build
+* ieee754_compliant": false
+* "Supports configurable widths and formats similar to bf16, sp32, and dp64,
+   but intentionally omits NaN, subnormals, and most IEEE exception behavior.
+   Latency is configuration-dependent and exposed by the API."
+* license": "Apache-2.0",
+* I decided not to go down this road.
+
+==============================================================================
+README.txt
+
+Zubax Kulibin floating point
+
+A small and FPGA-friendly floating point format that is similar to IEEE 754 but 
+intentionally omits support for NaN, subnormals, exceptions, and rounding modes 
+other than round-to-nearest, ties-to-even (RNTE). Only one canonical positive 
+zero representation exists.
+
+Install: pip install zkf. ZKF is written in Amaranth 
+
+Most operators are zero-bubble throughput-1 pipelines with the conventional in_valid/out_valid interface;
+
+ZKF offers limited compatibility with IEEE 754 so while it can match
+the bit layout, not all states are mappable between the formats.
+
+    wexp=5 wman=11: IEEE 754 binary16-like
+    wexp=8 wman=24: IEEE 754 binary32-like
+    wexp=11 wman=53: IEEE 754 binary64-like
+
+==============================================================================
+NOTES
+
+I see _add.py and _mul.py, but no obvious muladd.

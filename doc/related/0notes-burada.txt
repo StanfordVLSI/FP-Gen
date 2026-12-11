@@ -1,0 +1,193 @@
+https://github.com/nishthaparashar/Floating-Point-ALU-in-Verilog
+- most recent update is seven years ago
+- multiplication is star operator, so it's probably going to run at 40MHz like the others
+- just 62 lines of code, doubtful (to me) whether it is fully IEEE compatible!
+- fpga-focused VHDL
+- but "about section says Verilog", which is it?
+- "Copyright 2019 Sheetal Swaroop Burada"
+- sp32 only
+
+  SIZE    43K
+  CPATH   25ns
+  LATENCY 25ns
+  SOURCE  342 lines of verilog
+  IEEE    5% at best maybe
+
+# This might be the smallest one yet!
+% wc -l Multiplication.v ../dawson/multiplier.v
+  61 Multiplication.v
+ 276 ../dawson/multiplier.v
+
+NOT fully IEEE-compliant e.g. no/limited support for NaN, denorm and such
+adder does not flag underflow/overflow etc.
+
+For some reason the adder is bigger than the multipler (in lines of code anyway)
+
+==============================================================================
+TRY IT - MUL ADD (also see 0notes-dawson.txt)
+
+% git clone https://github.com/nishthaparashar/Floating-Point-ALU-in-Verilog
+
+# Also see 0notes-amaranth.txt
+container=steveri_fpnew; CHIPNAME=burada; dir=/my_designs/$CHIPNAME
+dexec mkdir -p $dir/src
+dexec find $dir
+
+# Assemble the components maybe
+mkdir muladd
+cp Floating-Point-ALU-in-Verilog/Multiplication/Multiplication.v muladd/
+cp './Floating-Point-ALU-in-Verilog/Addition and Subtraction/Addition-Subtraction.v' .
+cp './Floating-Point-ALU-in-Verilog/Addition and Subtraction/Priority Encoder.v' .
+dos2unix *.v  # why not
+
+sq="'"; echo 'module MulAdd  (
+   input [31:0]  a, b, c,
+   output        Exception,Overflow,Underflow,
+   output [31:0] result
+   );
+   wire [31:0] mul_result;
+   wire exception_mul, exception_add;
+   
+   Multiplication mul (
+      .a_operand(a), .b_operand(b),
+      .Exception(exception_mul), .Overflow(Overflow), .Underflow(Underflow),
+      .result(mul_result)
+      );
+   Addition_Subtraction add (
+      .a_operand(mul_result), .b_operand(c),
+      .AddBar_Sub(1'$sq'b0),
+      .Exception(exception_add),
+      .result(result)
+      );
+   assign Exception = exception_mul | exception_add;
+endmodule
+' > MulAdd.v; cat MulAdd.v
+
+# No clock port, see 0notes-hardfloat.txt
+INPUTS='a b c'
+istars=$(for w in $INPUTS; do echo "$w[*]"; done); echo $istars
+OUTPUTS='Exception Overflow Underflow result'
+ostars=$(for w in $OUTPUTS; do echo "$w[*]"; done); echo $ostars
+
+echo '
+    # Virtual clock vclk for timing-analysis reference only, it is not connected to a port.
+    create_clock -name vclk -period 50
+    set_input_delay  -clock vclk 0 [ get_ports {'$istars'} ]
+    set_output_delay -clock vclk 0 [ get_ports {'$ostars'} ]
+' | sed 's/^  *//' > constraints.sdc; cat constraints.sdc
+docker cp constraints.sdc $container:/my_designs/$CHIPNAME/src
+dexec find $dir | grep -v runs
+
+for f in Addition-Subtraction.v   MulAdd.v   Multiplication.v  'Priority Encoder.v'; do
+  docker cp "$f" $container:/my_designs/$CHIPNAME/src; done
+dexec find $dir | grep -v runs
+
+# Build a json config file and copy it to the container
+TOPMOD=MulAdd
+echo '{
+  "DESIGN_NAME": "'$TOPMOD'",
+  "CLOCK_PORT": null,
+  "CLOCK_PERIOD": 50,
+  "VERILOG_INCLUDE_DIRS": [ "dir::src" ],
+  "VERILOG_FILES": [
+    "dir::src/MulAdd.v",
+    "dir::src/Multiplication.v",
+    "dir::src/Addition-Subtraction.v"
+   ],
+  "PNR_SDC_FILE": "dir::src/constraints.sdc",
+  "SIGNOFF_SDC_FILE": "dir::src/constraints.sdc"
+}
+' > $CHIPNAME.json; cat $CHIPNAME.json
+docker cp $CHIPNAME.json $container:/my_designs/$CHIPNAME
+
+# Use librelane container to build GDSII tape
+dexec="docker exec $container bash --login -c"
+dir=/my_designs/$CHIPNAME
+cmd="librelane $CHIPNAME.json"
+log=$(date +%y%m%d-%H%M).log  # E.g. 2022-10-04.log
+$dexec "(cd $dir && $cmd |& tee $log)" |& tee tmp.log | less -N
+
+# Interpret the results using "libresum" from github FP-Gen repo
+alias sum=/nobackup/steveri/github/FP-Gen/scripts/libresum.sh
+sum $container:$dir/$log
+
+/my_designs/burada/261203-0819.log runs/RUN_2026-12-03_16-19-38
+           DESIGN  MulAdd (sky130_fd_sc_hd)
+     CLOCK_PERIOD  50.00ns ( 20MHz )
+    Critical path  24.98ns ( 40MHz )
+       Setup/Hold  24.54ns / 1.07ns (slack, nom_tt)
+       Complexity  4384 wires, cell_area 43320u
+          WARNING  Setup violations found
+                    * min_ss_100C_1v60   -1.19 ns
+                    * nom_ss_100C_1v60   -1.56 ns
+                    * max_ss_100C_1v60   -1.92 ns
+          WARNING  Max Slew violations found
+          WARNING  Max Cap violations found
+         BUT ALSO "No max slew violations found"
+           PASSED  Antenna LVS DRC
+
+
+
+
+
+==============================================================================
+TRY IT - MULTIPLIER STANDALONE (also see 0notes-dawson.txt)
+
+# Copy the verilog to the container
+docker cp Multiplication.v $container:/my_designs/$CHIPNAME/src
+
+# Build a json config file and copy it to the container
+TOP=$CHIPNAME/src/Multiplication.v
+
+# No clock port, see 0notes-hardfloat.txt
+INPUTS='a_operand b_operand'
+istars=$(for w in $INPUTS; do echo "$w[*]"; done); echo $istars
+OUTPUTS='Exception Overflow Underflow result'
+ostars=$(for w in $OUTPUTS; do echo "$w[*]"; done); echo $ostars
+
+echo '
+    # Virtual clock vclk for timing-analysis reference only, it is not connected to a port.
+    create_clock -name vclk -period 50
+    set_input_delay  -clock vclk 0 [ get_ports {'$istars'} ]
+    set_output_delay -clock vclk 0 [ get_ports {'$ostars'} ]
+' | sed 's/^  *//' > constraints.sdc; cat constraints.sdc
+docker cp constraints.sdc $container:/my_designs/$CHIPNAME/src
+dexec find $dir | grep -v runs
+
+# Build a json config file and copy it to the container
+TOPMOD=Multiplication
+echo '{
+  "DESIGN_NAME": "'$TOPMOD'",
+  "CLOCK_PORT": null,
+  "CLOCK_PERIOD": 50,
+  "VERILOG_INCLUDE_DIRS": [ "dir::src" ],
+  "VERILOG_FILES": [
+    "dir::src/Multiplication.v"
+   ],
+  "PNR_SDC_FILE": "dir::src/constraints.sdc",
+  "SIGNOFF_SDC_FILE": "dir::src/constraints.sdc"
+}
+' > $CHIPNAME.json; cat $CHIPNAME.json
+docker cp $CHIPNAME.json $container:/my_designs/$CHIPNAME
+
+# Use librelane container to build GDSII tape
+dexec="docker exec $container bash --login -c"
+dir=/my_designs/$CHIPNAME
+cmd="librelane $CHIPNAME.json"
+log=$(date +%y%m%d-%H%M).log  # E.g. 2022-10-04.log
+$dexec "(cd $dir && $cmd |& tee $log)" |& tee tmp.log | less -N
+
+# Interpret the results using "libresum" from github FP-Gen repo
+alias sum=/nobackup/steveri/github/FP-Gen/scripts/libresum.sh
+sum $container:$dir/$log
+
+/my_designs/burada/261203-0708.log runs/RUN_2026-12-03_15-08-56
+           DESIGN  Multiplication (sky130_fd_sc_hd)
+     CLOCK_PERIOD  50.00ns ( 20MHz )
+    Critical path  14.32ns ( 69MHz )
+       Setup/Hold  35.20ns / 0.64ns (slack, nom_tt)
+       Complexity  3229 wires, cell_area 32472u
+          WARNING  Max Slew violations found
+          WARNING  Max Cap violations found
+         BUT ALSO "No max slew violations found"
+           PASSED  Antenna LVS DRC
