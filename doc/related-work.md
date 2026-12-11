@@ -3,24 +3,35 @@
 I searched the web for FOSH mul-add units and came up
 with a short list of reasonable alternatives:
 
-&nbsp; `FP-Gen......` <https://github.com/StanfordVLSI/FP-Gen>           <br/>
-&nbsp; `Amaranth....` <https://github.com/key2/amaranth-fp>              <br/>
-&nbsp; `Hardfloat...` <https://www.jhauser.us/arithmetic/HardFloat.html> <br/>
-&nbsp; `Dawson......` <https://github.com/dawsonjon/fpu>                 <br/>
-&nbsp; `Burada......` <https://github.com/nishthaparashar/Floating-Point-ALU-in-Verilog> <br/>
+- [FP-Gen](https://github.com/StanfordVLSI/FP-Gen) -
+easy to install, produces the fastest, largest, and most complex designs.
+
+- [Hardfloat](https://www.jhauser.us/arithmetic/HardFloat.html) -
+simple, elegant and extremely low latency. Being
+unpipelined, though, its throughput is half that of FP-Gen (40MHZ vs. 80).
+
+- [Amaranth](https://github.com/key2/amaranth-fp)
+requires significant infrastructure, does not claim to be
+fully IEEE-compliant.  Its cycle time is similar to that of hardfloat,
+while the latency is signifcantly worse (11 vs. 1).
+
+- [Dawson](https://github.com/dawsonjon/fpu)
+is an extremely simple iterative design with unpredictable
+latency that changes according to the specific operands being
+multiplied. It appears to handle ony single-precision 32-bit values.
+
+- [Burada](https://github.com/nishthaparashar/Floating-Point-ALU-in-Verilog)
+is even simpler and faster, with unpipelined 40MHz performance.
+Like Dawson, it is specific to 32-bit single-precision values only.
 
 A further alternative,
-[FPnew](https://github.com/openhwfoundation/cvfpu), seemed very promising, but 
-I could not get the verilog to tapeout under Librelane, so could not really 
-evaluate it. I hope to revisit this option later. This and other alternatives 
-were considered and rejected, see further below for details.
-
-## Comparison
+[FPnew](https://github.com/openhwfoundation/cvfpu), seemed very promising,
+but because the verilog uses packages I could not get it to tapeout under
+Librelane, so could not really evaluate it. I hope to revisit this option later.
+This and other alternatives were considered and rejected, see further below for details.
 
 Where possible, I tried to push each process through Librelane using
-its default Skywater-130 process.
-
-I tried to make two variants of each
+its default Skywater-130 process. I tried to make two variants of each
 mul-add unit, a single-precision 32-bit version and a 16-bit bfloat version.
 
 ### SP32 MUL-ADD
@@ -50,33 +61,12 @@ mul-add unit, a single-precision 32-bit version and a 16-bit bfloat version.
   Hardfloat   17     1 x 50MHz    Star     y    1,400   BSD-UC    SV parameters
 ```
 
-## Notes
-
-`FP-Gen` is easy to install, produces the fastest, largest, and most complex designs.
-
-`Hardfloat` is simple and elegant with excellent latency. Being
-unpipelined, its throughput is just half that of FP-Gen.
-
-`Amaranth` requires significant infrastructure, does not claim to be
-fully IEEE-compliant.  Its cycle time is similar to that of hardfloat,
-while the latency is signifcantly worse (11 vs. 1).
-
-`Dawson` is an extremely simple iterative design with unpredictable
-latency that changes according to the specific operands being
-multiplied. It appears to handle ony single-precision 32-bit values.
-
-`Burada` is even simpler and faster, with unpipelined 40MHz performance.
-Like Dawson, it is specific to 32-bit single-precision values only.
-
-`FP-New` seemed extremely promising, but I could not get it to tapeout
-under Librelane because of its use of packages.
-
 ## Other Projects
 
 Here are some other options that I looked at, but gave up on evaluating for various reasons.
 
 - **[FPNew](https://github.com/openhwfoundation/cvfpu)** -
-  could not push it through Librelane tapeout.
+  could not push it through Librelane tapeout b/c of packages, may try again later using e.g. `sv2v`.
 
 - **[Hanley](https://github.com/danshanley/FPU)** - 
   too many errors during Librelane/Yosys synthesis.
@@ -85,8 +75,8 @@ Here are some other options that I looked at, but gave up on evaluating for vari
   "work in progress" with no updates since 2021.
 
 - **[Flopoco](https://gitlab.com/flopoco/flopoco.git)** -
-  similar to Amaranth-FP above, but VHDL instead of Verilog,
-  and also I could not figure out any easy way to build just an FP mul-add unit.
+  uses same insfrastructure as Amaranth-FP above, but VHDL instead of Verilog,
+  and also not obvious how to build a mul-add unit.
 
 - **[zkf](https://github.com/Zubax/zkf)** -
   uses own FP format and "not all states are mappable [to IEEE format]."
