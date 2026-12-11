@@ -3,18 +3,17 @@
 I searched the web for FOSH mul-add units and came up
 with a short list of reasonable alternatives:
 
-  FP-Gen ....... <https://github.com/StanfordVLSI/FP-Gen>           <br/>
-  Amaranth ...   <https://github.com/key2/amaranth-fp>              <br/>
-  Hardfloat ...  <https://www.jhauser.us/arithmetic/HardFloat.html> <br/>
-  Dawson .....   <https://github.com/dawsonjon/fpu>                 <br/>
-  Burada ......  <https://github.com/nishthaparashar/Floating-Point-ALU-in-Verilog> <br/>
+&nbsp; `FP-Gen......` <https://github.com/StanfordVLSI/FP-Gen>           <br/>
+&nbsp; `Amaranth....` <https://github.com/key2/amaranth-fp>              <br/>
+&nbsp; `Hardfloat...` <https://www.jhauser.us/arithmetic/HardFloat.html> <br/>
+&nbsp; `Dawson......` <https://github.com/dawsonjon/fpu>                 <br/>
+&nbsp; `Burada......` <https://github.com/nishthaparashar/Floating-Point-ALU-in-Verilog> <br/>
 
-
-A sixth alternative,
+A further alternative,
 [FPnew](https://github.com/openhwfoundation/cvfpu), seemed very promising, but 
 I could not get the verilog to tapeout under Librelane, so could not really 
-evaluate it. I hope to revisit this option later. Other alternatives were 
-considered and rejected, see further below for details.
+evaluate it. I hope to revisit this option later. This and other alternatives 
+were considered and rejected, see further below for details.
 
 ## Comparison
 
