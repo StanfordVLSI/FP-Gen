@@ -1,57 +1,20 @@
-TODO
-
-TODO
-- figure out what to do with "0notes" subdirectory
-
-DONE
-# 0summary.txt  KEEP
-# 
-# savedir/
-# TODO.txt
-# 
-# ARCHIVE THESE
-# 0todo.txt
-# fpu-related-github.txt*
-# fpu-related.txt*
-# gittybot.txt*
-# gittyprompt2a.txt
-# gittyprompt2.txt
-# gittysum1.txt*
-# gittytable.json
-# gittytable.txt
-# opencores.txt
-# related.txt
-# TODO.txt
-
-DONE
-- NO GOOD: try again with fpnew, use the verilog-simplifier-thing maybe
-- 0notes-fpgen I guess? maybe see 0notes/sum0.txt 
-- see 0notes/sum0.txt
-- top-level summary here in the README
-- contact amaranth-fp, see who to credit
-- clean up related/0notes, run through every file
-
-
-
-==============================================================================
-==============================================================================
-==============================================================================
-I searched the web (mostly github) for FOSH mul-add units and came up with a short list of reasonable alternatives, listed in the table below.
-
+I searched the web (mostly github) for FOSH mul-add units and came up
+with a short list of reasonable alternatives, listed in the table below.
+```
 |:----------|:-----------------------------------------------------------------|
 | FP-Gen    | <https://github.com/StanfordVLSI/FP-Gen>           |
 | Amaranth  | <https://github.com/key2/amaranth-fp>              |
 | Hardfloat | <https://www.jhauser.us/arithmetic/HardFloat.html> |
 | Dawson    | <https://github.com/dawsonjon/fpu>                 |
 | Burada    | <https://github.com/nishthaparashar/Floating-Point-ALU-in-Verilog> |
-
+```
 A sixth alternative,
 [FPnew](https://github.com/openhwfoundation/cvfpu), seemed very promising, but 
 I could not get the verilog to tapeout under Librelane, so could not really 
 evaluate it. I hope to revisit this option later. Other alternatives were 
 considered and rejected, see further below for details.
 
-
+## Performance
 
 ### SP32 MUL-ADD
 ```
@@ -77,17 +40,24 @@ Notes:
 
 ### Notes
 
-FP-GEN is easy to install, produces the fastest and most complex designs.
+`FP-Gen` is easy to install, produces the fastest, largest, and most complex designs.
 
-Amaranth requires significant infrastructure, does not claim to be fully IEEE-compliant. Its cycle time is similar to that of hardfloat, while the latency is signifcantly worse (11 vs. 1).
+`Hardfloat` is simple and elegant with excellent latency. Being
+unpipelined, its throughput is just half that of FP-Gen.
 
-Hardfloat is simple and elegant with excellent latency. Being unpipelined, its throughput is just half that of FP-Gen.
+`Amaranth` requires significant infrastructure, does not claim to be
+fully IEEE-compliant.  Its cycle time is similar to that of hardfloat,
+while the latency is signifcantly worse (11 vs. 1).
 
-Dawson is an extremely simple iterative design with unpredictable latency that changes according to the specific operands being multiplied. It appears to handle ony single-precision 32-bit values.
+`Dawson` is an extremely simple iterative design with unpredictable
+latency that changes according to the specific operands being
+multiplied. It appears to handle ony single-precision 32-bit values.
 
-Burada is even simpler and faster, with unpipelined 40MHz performance. Like Dawson, it is specific to 32-bit single-precision values only.
+`Burada` is even simpler and faster, with unpipelined 40MHz performance.
+Like Dawson, it is specific to 32-bit single-precision values only.
 
-FP-New seemed extremely promising, but I could not get it to tapeout under Librelane because of its use of packages.
+`FP-New` seemed extremely promising, but I could not get it to tapeout
+under Librelane because of its use of packages.
 
 ### Other options
 
@@ -104,7 +74,7 @@ Here are some other options that I looked at, but gave up on evaluating for vari
 - **zkf** - uses own FP format and "not all states are mappable [to IEEE format]"
 
 - **Berkeley-hardfloat** - same as jhauser hardfloat above except wrapped in several hundred megabytes of Scala/Chisel infrastructure
-
+```
 |:---------|:--------------------------------------------------------------------|
 | FPNew    | <https://github.com/openhwfoundation/cvfpu>                         |
 | Hanley   | <https://github.com/danshanley/FPU>                                 |
@@ -112,4 +82,5 @@ Here are some other options that I looked at, but gave up on evaluating for vari
 | Flopoco  | <https://gitlab.com/flopoco/flopoco.git>                            |
 | zkf      | <https://github.com/Zubax/zkf>                                      |
 | Berkeley-hardfloat | <https://github.com/ucb-bar/berkeley-hardfloat>           |
+```
 
