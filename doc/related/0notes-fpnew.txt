@@ -360,6 +360,36 @@ SOLUTION:
 include file: 'common_cells/registers.svh'                                      
    16 | `include "common_cells/registers.svh"                                   
 
+==============================================================================
+==============================================================================
+==============================================================================
+# FPNEW/CVFPU
+
+Also see doc/related/fpnew/0notes-fpnew.txt FIXME link?
+
+FIXME/TODO need better summary below maybe
+```
+Executive summary:
+- It's a complete FPU including division etc., designed to be included in RISC-V projects.
+- no obvious easy quick-start, as opposed to e.g. fpgen's one-button "git clone && make run" 
+- Can use pipe_config_t=DISTRIBUTED to create a pipelined unit maybe...
+- weird license "SolderPad" "a permissive license based on Apache 2.0"
+- nice and compact, complete repo and submod take up less than 15MB disk space (!)
+- no generator needed, everything is driven by SV parameters
+- gave up trying to run librelane tapeout, could not get through yosys synthesis stage
+- yosys died trying to parse SV packages e.g. "fp_new_pkg"
+
+   2. Executing Verilog-2005 frontend:cvfpu/src/fpnew_cast_multi.sv:19:
+   ERROR: syntax error, unexpected TOK_PACKAGESEP, expecting ')' or ',' or '='                          
+
+     18 module fpnew_cast_multi #(
+     19   parameter fpnew_pkg::fmt_logic_t   FpFmtConfig  = '1,
+     20   parameter fpnew_pkg::ifmt_logic_t  IntFmtConfig = '1,
+
+future work, could maybe try using zachjs/sv2v to "purify" the SV down to plain verilog
+```
+
+
 
 
 ==============================================================================

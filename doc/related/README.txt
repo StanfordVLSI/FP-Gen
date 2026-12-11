@@ -1,15 +1,41 @@
 TODO
-- see 0notes/sum0.txt
 
 TODO
-- 0notes-fpgen I guess? maybe see 0notes/sum0.txt
+- figure out what to do with "0notes" subdirectory
+
+DONE
+# 0summary.txt  KEEP
+# 
+# savedir/
+# TODO.txt
+# 
+# ARCHIVE THESE
+# 0todo.txt
+# fpu-related-github.txt*
+# fpu-related.txt*
+# gittybot.txt*
+# gittyprompt2a.txt
+# gittyprompt2.txt
+# gittysum1.txt*
+# gittytable.json
+# gittytable.txt
+# opencores.txt
+# related.txt
+# TODO.txt
+
+DONE
+- NO GOOD: try again with fpnew, use the verilog-simplifier-thing maybe
+- 0notes-fpgen I guess? maybe see 0notes/sum0.txt 
+- see 0notes/sum0.txt
 - top-level summary here in the README
 - contact amaranth-fp, see who to credit
 - clean up related/0notes, run through every file
 
-DONE
-- NO GOOD: try again with fpnew, use the verilog-simplifier-thing maybe
 
+
+==============================================================================
+==============================================================================
+==============================================================================
 I searched the web (mostly github) for FOSH mul-add units and came up with a short list of reasonable alternatives, listed in the table below.
 
 |:----------|:-----------------------------------------------------------------|

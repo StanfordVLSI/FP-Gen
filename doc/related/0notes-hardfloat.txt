@@ -282,6 +282,42 @@ sum $container:/my_designs/hardfloat/$log
          BUT ALSO "No max slew violations found"
            PASSED  Antenna LVS DRC
 
+==============================================================================
+==============================================================================
+==============================================================================
+
+### Berkeley HardFloat FPU
+
+  Chisel/Scala version: <https://github.com/ucb-bar/berkeley-hardfloat>
+  SystemVerilog version: <https://www.jhauser.us/arithmetic/HardFloat.html>
+
+Nice, simple, small but comprehensive collection of IEEE-compatible
+FPU components including FMA, div sqrt, etc. Supports multiple
+precisions by way of module parameters, e.g. a bfloat16 mul-add unit
+looks like this:
+```
+    mulAddRecFN#(5, 11)
+        mulAddRecFN(control, op, a, b, c, roundingMode, out, exceptionFlags);
+```
+
+The Chisel/Scala version on github has a simple one-button "make"
+command that builds and tests all the components. The much simpler
+option is do download pre-built verilog directly from the `jhauser.us` link.
+
+Note that the components are strictly combinational unpipelined units.
+
+The base multiplier in verilog is a simple star operator (e.g. `c=a*b`),
+so actual performance will depend on how that is interpreted by synthesis.
+
+With little effort, I was fairly quickly able to use YoSys-based
+librelane tools to produce a GDSII tape of a bfloat16 mul-add unit in
+a Skywater130 process. The resulting circuit had a reported critical
+path of 20ns (unpipelined) as compared to e.g. 12.3ns for a pipelined
+FP-Gen CMA <doc/0notes-tapeout.md>
+
+Interestingly, the unpipelined version of FP-Gen CMA clocked in at 25ns,
+significantly slower than hardfloat. Somebody should maybe file an issue on this...
+
 
 
 

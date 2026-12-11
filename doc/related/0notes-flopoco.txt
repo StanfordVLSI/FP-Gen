@@ -14,6 +14,14 @@ Verilog-2001 as input. It also offers extended support for many FPGA families,
 providing toolchain integration, abstractions for device-specific primitives, and more.
 
 
+    https://github.com/kevintownsend/flopoco (GitHub mirror)
+    * precisions": ["other"],
+    * "Generated pipeline depth depends on operator, target, and configuration"
+    * vhdl
+    * ieee754_compliant": "Operator- and configuration-dependent; not a single uniform FPU compliance claim"
+    * "generator": "FloPoCo, written in C++"
+    * "license": "AGPL-like, according to the mirror README"
+    * "This is a third-party GitHub mirror/fork"
 
 ==============================================================================
 ==============================================================================
