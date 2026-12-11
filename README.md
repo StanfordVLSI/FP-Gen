@@ -191,10 +191,10 @@ standard-output from running the `"make"` command is in `"examples/make.log"`. -
 ## EXTRAS / DESIGN SPACE EXPLORATION
 
 Notes on how our tools can help you do distributed design 
-space exploration and plot the results can be found here
+space exploration and plot the results can be found here:
 [scripts/design-space-exploration.txt](scripts/design-space-exploration.txt)
 
 ## RELATED WORK
 
-See [doc/related-work.txt](doc/related-work.txt)
+See [doc/related-work.txt](doc/related-work.md)
 for a dicussion of competing and related FOSH mul-add projects.

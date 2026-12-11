@@ -1,13 +1,13 @@
 I searched the web (mostly github) for FOSH mul-add units and came up
 with a short list of reasonable alternatives, listed in the table below.
-```
-|:----------|:-----------------------------------------------------------------|
-| FP-Gen    | <https://github.com/StanfordVLSI/FP-Gen>           |
-| Amaranth  | <https://github.com/key2/amaranth-fp>              |
-| Hardfloat | <https://www.jhauser.us/arithmetic/HardFloat.html> |
-| Dawson    | <https://github.com/dawsonjon/fpu>                 |
+
+|:----------|:-------------------------------------------------------------------|
+| FP-Gen    | <https://github.com/StanfordVLSI/FP-Gen>                           |
+| Amaranth  | <https://github.com/key2/amaranth-fp>                              |
+| Hardfloat | <https://www.jhauser.us/arithmetic/HardFloat.html>                 |
+| Dawson    | <https://github.com/dawsonjon/fpu>                                 |
 | Burada    | <https://github.com/nishthaparashar/Floating-Point-ALU-in-Verilog> |
-```
+
 A sixth alternative,
 [FPnew](https://github.com/openhwfoundation/cvfpu), seemed very promising, but 
 I could not get the verilog to tapeout under Librelane, so could not really 
@@ -18,27 +18,29 @@ considered and rejected, see further below for details.
 
 ### SP32 MUL-ADD
 ```
-  Who      Size  Latency,Speed  Mul    IEEE nlines license    generator
-  -------- ----  -------------  ------ ---- ------ ------- ---------------
-  FP-Gen    105    7 x 80MHz    Custom   y  20,000   BSD3    Perl/Genesis2
-  Amaranth   88   11 x 37MHz    Custom   ~   3,700   BSD2   Python/Amaranth
-  Hardfloat  50    1 x 40MHz    Star     y   1,400  UC/BSD   SV parameters
-  Dawson     44    N x 40MHz    Custom   y     500    MIT   None (sp32 only)
-  Burada     43    1 x 40MHz    Star     n     342  burada  None (sp32 only)
+  Who       Size  Latency,Speed  Mul     IEEE  nlines  license     generator
+  --------  ----  -------------  ------  ----  ------  -------   --------------
+  FP-Gen     105    7 x 80MHz    Custom    y   20,000    BSD3     Perl/Genesis2
+  Amaranth    88   11 x 37MHz    Custom    ~    3,700    BSD2    Python/Amaranth
+  Hardfloat   50    1 x 40MHz    Star      y    1,400   UC/BSD    SV parameters
+  Dawson      44    N x 40MHz    Custom    y      500     MIT    None (sp32 only)
+  Burada      43    1 x 40MHz    Star      n      342   burada   None (sp32 only)
+
+* Sizes are in 1000's of square microns
+* Dawson uses iterative algorithm for multiply, so latency varies according to specific operands
 ```
 
 ### BF16 MUL-ADD
-  Who      Size  Latency,Speed  Mul    IEEE nlines license    generator
-  -------- ----  -------------  ------ ---- ------ ------- ---------------
-  FP-Gen7    57    7 x 80MHz    Custom   y  14,000   BSD3    Perl/Genesis2
-  Amaranth   35   11 x 40MHz    Custom   ~   3,100   BSD2   Python/Amaranth
-  FP-Gen1    17    1 x 40MHz    Custom   y  10,000   BSD3    Perl/Genesis2
-  Hardfloat  17    1 x 50MHz    Star     y   1,400  UC/BSD   SV parameters
+```
+  Who        Size  Latency,Speed  Mul    IEEE  nlines  license     generator
+  --------   ----  -------------  ------ ----  ------  -------   --------------
+  FP-Gen7     57     7 x 80MHz    Custom   y   14,000    BSD3     Perl/Genesis2
+  Amaranth    35    11 x 40MHz    Custom   ~    3,100    BSD2    Python/Amaranth
+  FP-Gen1     17     1 x 40MHz    Custom   y   10,000    BSD3     Perl/Genesis2
+  Hardfloat   17     1 x 50MHz    Star     y    1,400   UC/BSD    SV parameters
+```
 
-Notes:
-* Dawson uses iterative algorithm for multiply, latency varies according to operands
-
-### Notes
+## Notes
 
 `FP-Gen` is easy to install, produces the fastest, largest, and most complex designs.
 
@@ -59,7 +61,7 @@ Like Dawson, it is specific to 32-bit single-precision values only.
 `FP-New` seemed extremely promising, but I could not get it to tapeout
 under Librelane because of its use of packages.
 
-### Other options
+## Other Projects
 
 Here are some other options that I looked at, but gave up on evaluating for various reasons.
 
@@ -67,20 +69,20 @@ Here are some other options that I looked at, but gave up on evaluating for vari
 
 - **Hanley** - too many errors during Librelane/Yosys synthesis
 
-- ** mfkiwl** - "work in progress" with no updates since 2021
+- **mfkiwl** - "work in progress" with no updates since 2021
 
-- ** Flopoco** - similar to Amaranth-FP above, but VHDL instead of Verilog, and also I could not figure out any easy way to build just an FP mul-add unit
+- **Flopoco** - similar to Amaranth-FP above, but VHDL instead of Verilog, and also I could not figure out any easy way to build just an FP mul-add unit
 
 - **zkf** - uses own FP format and "not all states are mappable [to IEEE format]"
 
-- **Berkeley-hardfloat** - same as jhauser hardfloat above except wrapped in several hundred megabytes of Scala/Chisel infrastructure
-```
+- **Berkeley-hardfloat** - same as `jhauser hardfloat` above, except wrapped in several hundred megabytes of Scala/Chisel infrastructure
+
 |:---------|:--------------------------------------------------------------------|
 | FPNew    | <https://github.com/openhwfoundation/cvfpu>                         |
 | Hanley   | <https://github.com/danshanley/FPU>                                 |
 | mfkiwl   | <https://github.com/mfkiwl/Bfloat16-Floating-Point-Arithmetic-Unit> |
 | Flopoco  | <https://gitlab.com/flopoco/flopoco.git>                            |
 | zkf      | <https://github.com/Zubax/zkf>                                      |
-| Berkeley-hardfloat | <https://github.com/ucb-bar/berkeley-hardfloat>           |
-```
+| Berk     | <https://github.com/ucb-bar/berkeley-hardfloat>                     |
+
 
