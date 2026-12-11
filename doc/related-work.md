@@ -4,13 +4,13 @@ I searched the web for FOSH mul-add units and came up
 with a short list of reasonable alternatives:
 
 <p/>
-| Project   | Link                                                               |
-| :-------- | :----------------------------------------------------------------- |
-| FP-Gen    | <https://github.com/StanfordVLSI/FP-Gen>                           |
-| Amaranth  | <https://github.com/key2/amaranth-fp>                              |
-| Hardfloat | <https://www.jhauser.us/arithmetic/HardFloat.html>                 |
-| Dawson    | <https://github.com/dawsonjon/fpu>                                 |
-| Burada    | <https://github.com/nishthaparashar/Floating-Point-ALU-in-Verilog> |
+: 
+  FP-Gen ....... <https://github.com/StanfordVLSI/FP-Gen>           <br/>
+  Amaranth ...   <https://github.com/key2/amaranth-fp>              <br/>
+  Hardfloat ...  <https://www.jhauser.us/arithmetic/HardFloat.html> <br/>
+  Dawson .....   <https://github.com/dawsonjon/fpu>                 <br/>
+  Burada ......  <https://github.com/nishthaparashar/Floating-Point-ALU-in-Verilog> <br/>
+
 
 A sixth alternative,
 [FPnew](https://github.com/openhwfoundation/cvfpu), seemed very promising, but 
@@ -78,27 +78,23 @@ under Librelane because of its use of packages.
 
 Here are some other options that I looked at, but gave up on evaluating for various reasons.
 
-<p/>
-| Project  | Link                                                                |
-|:---------|:--------------------------------------------------------------------|
-| FPNew    | <https://github.com/openhwfoundation/cvfpu>                         |
-| Hanley   | <https://github.com/danshanley/FPU>                                 |
-| mfkiwl   | <https://github.com/mfkiwl/Bfloat16-Floating-Point-Arithmetic-Unit> |
-| Flopoco  | <https://gitlab.com/flopoco/flopoco.git>                            |
-| zkf      | <https://github.com/Zubax/zkf>                                      |
-| Berk     | <https://github.com/ucb-bar/berkeley-hardfloat>                     |
+- **[FPNew](https://github.com/openhwfoundation/cvfpu)** -
+  could not push it through Librelane tapeout.
 
-- **FPNew** - could not push it through Librelane tapeout
+- **[Hanley](https://github.com/danshanley/FPU)** - 
+  too many errors during Librelane/Yosys synthesis.
 
-- **Hanley** - too many errors during Librelane/Yosys synthesis
+- **[mfkiwl](https://github.com/mfkiwl/Bfloat16-Floating-Point-Arithmetic-Unit)** - 
+  "work in progress" with no updates since 2021.
 
-- **mfkiwl** - "work in progress" with no updates since 2021
+- **[Flopoco](https://gitlab.com/flopoco/flopoco.git)** -
+  similar to Amaranth-FP above, but VHDL instead of Verilog,
+  and also I could not figure out any easy way to build just an FP mul-add unit.
 
-- **Flopoco** - similar to Amaranth-FP above, but VHDL instead of Verilog, and also I could not figure out any easy way to build just an FP mul-add unit
+- **[zkf](https://github.com/Zubax/zkf)** -
+  uses own FP format and "not all states are mappable [to IEEE format]."
 
-- **zkf** - uses own FP format and "not all states are mappable [to IEEE format]"
-
-- **Berkeley-hardfloat** - same as **jhauser** above, except wrapped in several hundred megabytes of Scala/Chisel infrastructure
-
-<p/>
+- **[Berkeley-hardfloat](https://github.com/ucb-bar/berkeley-hardfloat)** -
+  same as **jhauser-hardfloat** above,
+  except wrapped in several hundred megabytes of Scala/Chisel infrastructure.
 
