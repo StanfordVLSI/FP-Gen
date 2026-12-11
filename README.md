@@ -6,7 +6,7 @@ It can build and verify pipelined multipliers and/or multiply-add units
 of any given exponent/fraction sizes.
 You can tapeout to GDS with a simple `"make tapeout"` command as described further below.
 
-Also see this [user guide](doc/FPGen_user_guide.pdf) 
+Also see this [user guide](doc/FPGen_user_guide.pdf).
 
 ## QUICK DEMO I: RTL
 
@@ -191,10 +191,10 @@ standard-output from running the `"make"` command is in `"examples/make.log"`. -
 ## EXTRAS / DESIGN SPACE EXPLORATION
 
 Notes on how our tools can help you do distributed design 
-space exploration and plot the results can be found here:
-<scripts/design-space-exploration.txt>.
-
+space exploration and plot the results can be found here
+[scripts/design-space-exploration.txt](scripts/design-space-exploration.txt)
 
 ## RELATED WORK
 
-See <doc/related-work.txt> for a dicussion of competing and related FOSH mul-add projects.
+See [doc/related-work.txt](doc/related-work.txt)
+for a dicussion of competing and related FOSH mul-add projects.
