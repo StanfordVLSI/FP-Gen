@@ -192,7 +192,7 @@ standard-output from running the `"make"` command is in `"examples/make.log"`. -
 
 Notes on how our tools can help you do distributed design 
 space exploration and plot the results can be found here:
-[scripts/design-space-exploration.txt](scripts/design-space-exploration.md)
+[scripts/design-space-exploration.txt](../scripts/design-space-exploration.txt)
 
 ## RELATED WORK
 
