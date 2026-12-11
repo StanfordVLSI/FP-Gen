@@ -3,8 +3,6 @@
 I searched the web for FOSH mul-add units and came up
 with a short list of reasonable alternatives:
 
-<p/>
-: 
   FP-Gen ....... <https://github.com/StanfordVLSI/FP-Gen>           <br/>
   Amaranth ...   <https://github.com/key2/amaranth-fp>              <br/>
   Hardfloat ...  <https://www.jhauser.us/arithmetic/HardFloat.html> <br/>
