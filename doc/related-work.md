@@ -24,11 +24,11 @@ multiplied. It appears to handle ony single-precision 32-bit values.
 is even simpler and faster, with unpipelined 40MHz performance.
 Like Dawson, it is specific to 32-bit single-precision values only.
 
-A further alternative,
-[FPnew](https://github.com/openhwfoundation/cvfpu), seemed very promising,
-but because the verilog uses packages I could not get it to tapeout under
-Librelane, so could not really evaluate it. I hope to revisit this option later.
-This and other alternatives were considered and rejected, see further below for details.
+- [FPnew](https://github.com/openhwfoundation/cvfpu),
+a sophisticated offering from ETH Zurich and University of Bologna maybe,
+with multiple options for precision and pipelining, all controlled by
+simple SystemVerilog parameters, so no extra generator infrastructure
+needed. Uses verilog star operator as the base multiplier for mantissas(!)
 
 Where possible, I tried to push each process through Librelane using
 its default Skywater-130 process. I tried to make two variants of each
@@ -36,13 +36,15 @@ mul-add unit, a single-precision 32-bit version and a 16-bit bfloat version.
 
 ### SP32 MUL-ADD
 ```
-  Who       Size  Latency,Speed  Mul     IEEE  nlines   license     generator
-  --------  ----  -------------  ------  ----  ------   -------   ---------------
-  FP-Gen     105    7 x 80MHz    Custom    y   20,000    BSD-3     Perl/Genesis2
-  Amaranth    88   11 x 37MHz    Custom    ~    3,700    BSD-2    Python/Amaranth
-  Hardfloat   50    1 x 40MHz    Star      y    1,400    BSD-UC    SV parameters
-  Dawson      44    N x 40MHz    Custom    y      500    MIT      None (sp32 only)
-  Burada      43    1 x 40MHz    Star      n      342 (c)burada   None (sp32 only)
+  Who       Size  Latency,Speed  Mul     IEEE  nlines   license       generator
+  --------  ----  -------------  ------  ----  ------  ---------   ---------------
+  FP-Gen     105    7 x 80MHz    Custom    y   20,000    BSD-3      Perl/Genesis2
+  Amaranth    88   11 x 37MHz    Custom    ~    3,700    BSD-2     Python/Amaranth
+  Fpnew3      72    4 x 45NHz    Star      y    1,000   SolderPad   SV parameters
+  Fpnew0      57    1 x 20NHz    Star      y    1,000   SolderPad   SV parameters
+  Hardfloat   50    1 x 40MHz    Star      y    1,400    BSD-UC     SV parameters
+  Dawson      44    N x 40MHz    Custom    y      500     MIT      None (sp32 only)
+  Burada      43    1 x 40MHz    Star      n      342    burada    None (sp32 only)
 
   *  Sizes are in 1000's of square microns
   * "Star" means the multiplier uses a verilog "star" operator, so
@@ -53,20 +55,19 @@ mul-add unit, a single-precision 32-bit version and a 16-bit bfloat version.
 
 ### BF16 MUL-ADD
 ```
-  Who        Size  Latency,Speed  Mul    IEEE  nlines  license     generator
-  --------   ----  -------------  ------ ----  ------  -------   --------------
-  FP-Gen7     57     7 x 80MHz    Custom   y   14,000   BSD-3     Perl/Genesis2
-  Amaranth    35    11 x 40MHz    Custom   ~    3,100   BSD-2    Python/Amaranth
-  FP-Gen1     17     1 x 40MHz    Custom   y   10,000   BSD-3     Perl/Genesis2
-  Hardfloat   17     1 x 50MHz    Star     y    1,400   BSD-UC    SV parameters
+  Who        Size  Latency,Speed  Mul    IEEE  nlines    license      generator
+  --------   ----  -------------  ------ ----  ------   ---------  --------------
+  FP-Gen7     57     7 x 80MHz    Custom   y   14,000     BSD-3     Perl/Genesis2
+  Amaranth    35    11 x 40MHz    Custom   ~    3,100     BSD-2    Python/Amaranth
+  Fpnew3      28     4 x 45NHz    Star     y    1,000   SolderPad   SV parameters
+  Fpnew0      18     1 x 20NHz    Star     y    1,000   SolderPad   SV parameters
+  FP-Gen1     17     1 x 40MHz    Custom   y   10,000     BSD-3     Perl/Genesis2
+  Hardfloat   17     1 x 50MHz    Star     y    1,400     BSD-UC    SV parameters
 ```
 
 ## Other Projects
 
 Here are some other options that I looked at, but gave up on evaluating for various reasons.
-
-- **[FPNew](https://github.com/openhwfoundation/cvfpu)** -
-  could not push it through Librelane tapeout b/c of packages, may try again later using e.g. `sv2v`.
 
 - **[Hanley](https://github.com/danshanley/FPU)** - 
   too many errors during Librelane/Yosys synthesis.
