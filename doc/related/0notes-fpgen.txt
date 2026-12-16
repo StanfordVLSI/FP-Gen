@@ -1,0 +1,10 @@
+    https://github.com/StanfordVLSI/FP-Gen
+    * highly configurable including choice of FMA vs. CMA, booth type etc.
+    * configurable precision including bf16, sp32, dp64 and custom
+    * configurable pipeline depth and/or can choose unpipelined version
+    * Genesis2 Perl-based generator produces Verilog typically in under five minutes
+    * RTL compatible with librelane tapeout using included tools
+    * download to RTL should take less than 30min
+    * download to tapeout in under an hour if docker available
+    * IEEE754 compliant
+    * BSD-3 license

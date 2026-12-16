@@ -1,0 +1,73 @@
+-- https://github.com/danshanley/FPU
+
+README has annoying Trump gif for some reason???
+Github Issue 3 indicates that adder does not correctly do 0+0=0
+Yeah this one has too many errors
+
+ALSO tried sv2v, no luck there either
+
+==============================================================================
+TRY IT (also see 0notes-dawson.txt)
+
+mkdir hanley; cd hanley
+
+# Assemble the components maybe
+curl https://raw.githubusercontent.com/danshanley/FPU/refs/heads/master/fpu.v -o fpu.v
+wc -l fpu.v  # 552 fpu.v
+less fpu.v
+        # module fpu(clk, A, B, opcode, O);
+        #         input clk;
+        #         input [31:0] A, B;
+        #         input [1:0] opcode;
+        #         output [31:0] O;
+        #    assign ADD = !opcode[1] & !opcode[0];
+        #    assign MUL = opcode[1] & opcode[0];
+
+# Prepare a space in the container, also see 0notes-amaranth.txt
+container=steveri_fpnew; CHIPNAME=hanley; dir=/my_designs/$CHIPNAME
+dexec mkdir -p $dir/src
+dexec find $dir
+
+# Copy the verilog to the container
+docker cp fpu.v $container:/my_designs/$CHIPNAME/src
+dexec find $dir
+
+# Build a json config file and copy it to the container
+TOP=$CHIPNAME/src/fpu.v
+TOPMOD=fpu
+CLOCK_PERIOD=100  # 10MHz oh boy
+CLOCK_PORT=clk   # I dunno
+echo '
+{
+  "DESIGN_NAME": "'$TOPMOD'",
+  "CLOCK_PORT": "'$CLOCK_PORT'",
+  "CLOCK_PERIOD": '$CLOCK_PERIOD',
+  "VERILOG_FILES": [
+    "dir::src/fpu.v"
+   ]
+}
+' > $CHIPNAME.json; cat $CHIPNAME.json
+docker cp $CHIPNAME.json $container:$dir; dexec find $dir
+
+# Use librelane container to build GDSII tape
+log=$(date +%y%m%d-%H%M).log  # E.g. 2022-10-04.log
+$dexec "(cd $dir && librelane $CHIPNAME.json |& tee $log)" |& tee tmp.log | less -N
+
+
+------------------------------------------------------------------------
+
+# RTL viewer with yosys
+
+cat << EOF | sed 's/^  *//' > show_rtl.ys
+  # read design
+  read_verilog fpu.v
+  hierarchy -check
+
+  # high-level synthesis
+  proc; opt; fsm; opt; memory; opt;
+  show;
+EOF
+
+yosys show_rtl.ys
+------------------------------------------------------------------------
+

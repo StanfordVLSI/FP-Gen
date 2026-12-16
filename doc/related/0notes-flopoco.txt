@@ -1,0 +1,115 @@
+BOTTOM LINE
+* requires a whole ecosystem maybe inc. maybe "Amaranth HDL" what even is that
+* initial gitlab clone is over 200MB
+* VHDL, target to FPGA but "not only FPGA"
+* could not figure out any easy way to build just an FP mul-add unit
+* may try again later inside a docker container perhaps
+* use amaranth-fp instead
+
+
+Q. "Amaranth HDL" what even is that
+
+A. Amaranth can be used to target any FPGA or ASIC process that accepts behavioral
+Verilog-2001 as input. It also offers extended support for many FPGA families, 
+providing toolchain integration, abstractions for device-specific primitives, and more.
+
+
+    https://github.com/kevintownsend/flopoco (GitHub mirror)
+    * precisions": ["other"],
+    * "Generated pipeline depth depends on operator, target, and configuration"
+    * vhdl
+    * ieee754_compliant": "Operator- and configuration-dependent; not a single uniform FPU compliance claim"
+    * "generator": "FloPoCo, written in C++"
+    * "license": "AGPL-like, according to the mirror README"
+    * "This is a third-party GitHub mirror/fork"
+
+==============================================================================
+==============================================================================
+==============================================================================
+FLOPOCO
+
+The best and most versatile free floating point unit out there is
+FloPoCo. (...) It outperforms even expensive professional
+solutions. (http://embdev.net/topic/215370)
+
+FloPoCo received the Community Award of FPL 2017, the 27th
+International Conference on Field-Programmable Logic and Applications.
+
+The paper Designing custom arithmetic data paths with FloPoCo was
+inducted in the TCFPGA Hall of Fame in 2024.
+
+The talk Application-Specific Arithmetic Operators with the FloPoCo
+HDL core generator won the first prize award at the 2nd FPGA
+Developers' Forum in 2025.
+
+FloPoCo is a generator of arithmetic cores (Floating-Point Cores, but not only) for FPGAs (but not only).
+
+There's a book.
+
+FloPoCo is not a library of operators, but a generator of operators
+written in C++. It inputs operator specifications, and outputs
+synthesizable VHDL.
+
+Bleeding edge git master version
+
+You can now just use GNU make in order to build flopoco and its dependencies:
+
+    Clone and build flopoco:
+    git clone https://gitlab.com/flopoco/flopoco.git
+    cd flopoco
+    make
+    Install flopoco in /usr/local/bin:
+    sudo make install
+
+A few options are also available in order to configure the build:
+
+    Build CONFIG: [RELEASE (default) | DEBUG]
+    make CONFIG=DEBUG
+    Build without SCIP (ON by default):
+    make WITH_SCIP=OFF
+    Build with the VHDL simulator nvc (OFF by default):
+    make WITH_NVC=ON
+    Add a custom path for your Gurobi installation (default is $GUROBI_HOME):
+    make GUROBI_HOME=/opt/gurobi1102/linux64
+
+
+
+==============================================================================
+My journey with flopoco:
+% mkdir ~/tmpdir/fpgen-related
+% cd ~/tmpdir/fpgen-related
+%     git clone https://gitlab.com/flopoco/flopoco.git
+% du -sh flopoco/
+213M    flopoco/
+% cd flopoco/
+% make -n
+make: cmake: Permission denied
+[ ERR! ] The following packages are not installed: liblapacke-dev libsollya-dev dh-autoreconf libboost-all-dev
+[ INFO ] Please run '$ (sudo) apt install liblapacke-dev libsollya-dev dh-autoreconf libboost-all-dev' before using the script
+
+
+% find . | less
+./tools/tests/FPAdder.cmd
+
+% find . | grep -i mul | less
+./tools/generatorIntMultiplierTEST.cpp
+./tools/tests/FPMultiplier.cmd
+./tools/tests/IntMultiplier.cmd
+./tools/tests/FPMultiplierKaratsuba.cmd
+./Attic/IntMult
+./Attic/IntMult/ReadMe.txt
+./Attic/ConstMult/README
+./Attic/Attic/IntMult/FixMultAdd.cpp
+./code/VHDLOperators/include/flopoco/IntMult/BaseMultiplier.hpp
+./code/VHDLOperators/include/flopoco/IntAddSubCmp/IntMultiAdder.hpp
+./code/VHDLOperators/include/flopoco/IntAddSubCmp/FixMultiAdder.hpp
+./code/VHDLOperators/src/FPMultSquare/FPMult.cpp
+
+
+% find . | grep -i mul | grep -i add | less
+./Attic/Attic/IntMult/FixMultAdd.hpp
+./Attic/Attic/IntMult/FixMultAdd.cpp
+./code/VHDLOperators/include/flopoco/IntMult/FixMultAdd.hpp
+./code/VHDLOperators/src/IntMult/FixMultAdd.cpp
+./code/VHDLOperators/src/IntAddSubCmp/IntMultiAdder.cpp
+./code/VHDLOperators/src/IntAddSubCmp/FixMultiAdder.cpp
