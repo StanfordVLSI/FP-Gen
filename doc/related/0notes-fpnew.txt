@@ -14,15 +14,15 @@ Because of packages, fpnew does not automatically work with FOSS tools like libr
 However, I was able to use the sv2v SytemVerilog-to-Verilog to build four different 
 variants of `fpnew-fma.sv` with librelane's default Skywater130 process.
 
+"Size" = size in sq microns, "nlines" = lines of verilog after sv2v conversion.
+
    What   Size  Latency,Speed  Nlines
   ------  ----  -------------  ------
-  SP32-0   18K    1 x 20MHz     1000
-  SP32-3   28K    4 x 45MHz     1000
-  BF16-0   57K    1 x 20MHz     1000
-  BF16-3   72K    4 x 45MHz     1000
+  BF16-0   18K    1 x 20MHz     1000
+  BF16-3   28K    4 x 45MHz     1000
+  SP32-0   57K    1 x 20MHz     1000
+  SP32-3   72K    4 x 45MHz     1000
 
-    * Size in sq microns
-    * Nlines after sv2v conversion
 
 
 ========================================================================
