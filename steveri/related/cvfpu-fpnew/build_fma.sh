@@ -1,18 +1,25 @@
 #!/bin/bash
 
 NOTES='
-build_fma FP16 0 BEFORE
-  FpFormat    = fpnew_pkg::FP16
-  NumPipeRegs = 0,
-  PipeConfig  = fpnew_pkg::BEFORE
+"build_fma FP16 0 BEFORE" does this:
+    FpFormat    = fpnew_pkg::FP16
+    NumPipeRegs = 0,
+    PipeConfig  = fpnew_pkg::BEFORE
 
-build_fma FP16 3 INSIDE
-  FpFormat    = fpnew_pkg::FP16
-  NumPipeRegs = 3,
-  PipeConfig  = fpnew_pkg::INSIDE
+"build_fma FP16 3 INSIDE" does this:
+    FpFormat    = fpnew_pkg::FP16
+    NumPipeRegs = 3,
+    PipeConfig  = fpnew_pkg::INSIDE
 
-build_fma FP32 0
-build_fma FP32 3
+"build_fma FP32 0 BEFORE" does this:
+    FpFormat    = fpnew_pkg::FP32
+    NumPipeRegs = 0,
+    PipeConfig  = fpnew_pkg::BEFORE
+
+"build_fma FP32 3 INSIDE" does this:
+    FpFormat    = fpnew_pkg::FP32
+    NumPipeRegs = 3,
+    PipeConfig  = fpnew_pkg::INSIDE
 '
 
 output_filename="top_fma_$1_$2_$3.sv"
