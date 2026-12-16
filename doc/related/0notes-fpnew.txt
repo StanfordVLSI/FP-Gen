@@ -8,13 +8,14 @@ Executive summary:
 - weird license "SolderPad" "a permissive license based on Apache 2.0"
 - nice and compact, complete repo and submod take up less than 15MB disk space (!)
 - no generator needed, everything is driven by SV parameters
-- does not work with librelane/yosys out of the box, requires e.g. sv2v translation
 
 Because of packages, fpnew does not automatically work with FOSS tools like librelane.
-However, I was able to use the sv2v SytemVerilog-to-Verilog to build four different 
-variants of `fpnew-fma.sv` with librelane's default Skywater130 process.
+However, the SytemVerilog-to-Verilog `sv2v` translation tool helped overcome that
+obstacle, and I was able to build four different variants of `fpnew-fma.sv` using
+librelane's default Skywater130 process.
 
-"Size" = size in sq microns, "nlines" = lines of verilog after sv2v conversion.
+In the table below, "size" = size in sq microns, and
+"nlines" = lines of verilog after `sv2v` conversion.
 
    What   Size  Latency,Speed  Nlines
   ------  ----  -------------  ------
@@ -22,7 +23,6 @@ variants of `fpnew-fma.sv` with librelane's default Skywater130 process.
   BF16-3   28K    4 x 45MHz     1000
   SP32-0   57K    1 x 20MHz     1000
   SP32-3   72K    4 x 45MHz     1000
-
 
 
 ========================================================================

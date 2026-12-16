@@ -30,7 +30,6 @@ with multiple options for precision and pipelining, all controlled by
 simple SystemVerilog parameters, so no extra generator infrastructure
 needed. Uses verilog star operator as the base multiplier for mantissas(!)
 
-
 Where possible, I tried to push each process through Librelane using
 its default Skywater-130 process. I tried to make two variants of each
 mul-add unit, a single-precision 32-bit version and a 16-bit bfloat version.
