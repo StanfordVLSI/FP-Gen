@@ -46,7 +46,6 @@ mul-add unit, a single-precision 32-bit version and a 16-bit bfloat version.
   Dawson      44    N x 40MHz    Custom    y      500     MIT      None (sp32 only)
   Burada      43    1 x 40MHz    Star      n      342    burada    None (sp32 only)
 
-
   *  Sizes are in 1000's of square microns
   * "Star" means the multiplier uses a verilog "star" operator, so
      the base multiplier is whatever gets supplied by synthesis tools.

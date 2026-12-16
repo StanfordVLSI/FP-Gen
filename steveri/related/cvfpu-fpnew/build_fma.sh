@@ -35,31 +35,3 @@ cat cvfpu/src/fpnew_fma.sv | sed "
 
 set -x
 diff cvfpu/src/fpnew_fma.sv "$output_filename"
-
-exit
-
-
-
-##############################################################################
-# TRASH/OLD
-# 
-# # cat cvfpu/src/fpnew_fma.sv | awk '
-# #   /parameter .*FpFormat/    { print }
-# #   /parameter .*NumPipeRegs/ { print }
-# #   /parameter .*PipeConfig/  { print }
-# # '; exit
-# 
-# # cat cvfpu/src/fpnew_fma.sv | awk '
-# #   /parameter .*FpFormat/    { print "'"$format"'" ; next }
-# #   /parameter .*NumPipeRegs/ { print "'"$p_regs"'" ; next }
-# #   /parameter .*PipeConfig/  { print "'"$p_conf"'" ; next }
-# #   { print }
-# # '
-# set -x
-# cat cvfpu/src/fpnew_fma.sv | while read line; do
-#     if   egrep 'parameter .*FpFormat'    <<< "$line"; then echo "$format"
-#     elif egrep 'parameter .*NumPipeRegs' <<< "$line"; then echo "$p_regs"
-#     elif egrep 'parameter .*PipeConfig'  <<< "$line"; then echo "$p_conf"
-#     else echo "$line";
-#     fi
-# done
