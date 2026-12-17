@@ -11,7 +11,7 @@ Also see this [user guide](doc/FPGen_user_guide.pdf).
 ### QUICK DEMO I: RTL
 
 For a quick demo the command below should very quickly produce a set
-of verilog files `"genesis_{synth,verif}/*.v"` that implement a fast 16-bit
+of verilog files `"genesis_{synth,verif}/*.v"` that implement a fast 16-bit 
 bfloat [cascade multiply add unit (CMA)](doc/FPGen_user_guide.pdf) and testbench.
 
 ```
