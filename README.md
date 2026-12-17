@@ -8,6 +8,9 @@ You can tapeout to GDS with a simple `"make tapeout"` command.
 
 Also see this [user guide](doc/FPGen_user_guide.pdf).
 
+And here is a discussion of competing and related FOSH mul-add projects:
+[doc/related-work.txt](doc/related-work.md).
+
 #### QUICK DEMO I: RTL
 
 The command below should very quickly produce a set
@@ -47,12 +50,13 @@ take at least 10-20 minutes to build the default bfloat CMA configuration.
 The final tape will be in a docker container in a directory called something
 like `"my_designs/fpgen/runs/RUN*/final/"` --
 you should be able to find it by doing `"docker ps"` etc.
-```
-    make clean tapeout                # Option 1: Build the default pipelined bfloat CMA
-    make clean tapeout SIMULATOR=VCS  # Option 2: Use Synopsys VCS simulator
-```
 
 Also see [doc/0notes-tapeout.md](doc/0notes-tapeout.md).
+
+```
+    make clean tapeout                # Option 1: Build the default pipelined bfloat CMA
+    make clean tapeout SIMULATOR=VCS  # Option 2: Use Synopsys VCS simulator instead of Verilator default
+```
 
 
 ## DETAILED INFO
