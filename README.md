@@ -10,7 +10,7 @@ Also see this [user guide](doc/FPGen_user_guide.pdf).
 
 #### QUICK DEMO I: RTL
 
-For a quick demo the command below should very quickly produce a set
+The command below should very quickly produce a set
 of verilog files `"genesis_{synth,verif}/*.v"` that implement a fast 16-bit 
 bfloat [cascade multiply add unit (CMA)](doc/FPGen_user_guide.pdf) and testbench.
 
@@ -52,7 +52,7 @@ you should be able to find it by doing `"docker ps"` etc.
     make clean tapeout SIMULATOR=VCS  # Option 2: Use Synopsys VCS simulator
 ```
 
-Also see <doc/0notes-tapeout.md>
+Also see [doc/0notes-tapeout.md](doc/0notes-tapeout.md).
 
 
 ## DETAILED INFO
