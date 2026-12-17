@@ -4,6 +4,7 @@ To tape out a given configuration, do e.g.
 ```
     make clean gen GENESIS_CFG_SCRIPT=SysCfgs/bf-cma.cfg
     make tapeout
+
 OR JUST:
     make clean tapeout GENESIS_CFG_SCRIPT=SysCfgs/bf-cma.cfg
 ```
