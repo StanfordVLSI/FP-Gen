@@ -4,13 +4,13 @@
 FP-Gen is a floating-point multiply-adder generator and testbench.
 It can build and verify pipelined multipliers and/or multiply-add units
 of any given exponent/fraction sizes.
-You can tapeout to GDS with a simple `"make tapeout"` command as described further below.
+You can tapeout to GDS with a simple `"make tapeout"` command.
 
 Also see this [user guide](doc/FPGen_user_guide.pdf).
 
-## QUICK DEMO I: RTL
+### QUICK DEMO I: RTL
 
-For a quick demo, run the command below. It should very quickly produce a set
+For a quick demo the command below should very quickly produce a set
 of verilog files `"genesis_{synth,verif}/*.v"` that implement a fast 16-bit
 bfloat [cascade multiply add unit (CMA)](doc/FPGen_user_guide.pdf) and testbench.
 
@@ -19,7 +19,7 @@ bfloat [cascade multiply add unit (CMA)](doc/FPGen_user_guide.pdf) and testbench
     make clean gen           # Build the verilog
 ```
 
-## QUICK DEMO II: Verification with VCS or Verilator
+### QUICK DEMO II: Verification with VCS or Verilator
 
 Default verification uses Verilator, a FOSS verilog simulator
 [freely available online](https://www.veripool.org/verilator).
@@ -36,7 +36,7 @@ see the *Environment* section below for more information.
 ```
 
 
-## QUICK DEMO III: Tapeout
+### QUICK DEMO III: Tapeout
 
 If you have [Docker](https://www.docker.com) installed in your system,
 "`make tapeout`" will install librelane FOSS tools in a docker
