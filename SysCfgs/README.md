@@ -15,10 +15,9 @@
 At last check (Nov. 2026), all configs passed the `"make clean run"` test
 except for bf-fma00 (unpipelined bfloat FMA), e.g.
 ```
-  % make clean run GENESIS_CFG_SCRIPT=SysCfgs/bf-cma.cfg | grep PASS
-      bf-cma     50000: TESTBENCH IS DONE -- TEST PASS
-
+  % make clean run GENESIS_CFG_SCRIPT=SysCfgs/bf-cma00.cfg | grep PASS
   % make clean run GENESIS_CFG_SCRIPT=SysCfgs/bf-fma00.cfg | grep PASS
+      bf-cma00   50000: TESTBENCH IS DONE -- TEST PASS
       bf-fma00   ERROR Cannot find a TEST_PASS file, test must have failed
 ```
 
