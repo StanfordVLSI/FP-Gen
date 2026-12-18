@@ -1,8 +1,5 @@
-# FP-Gen Background
+# FP-Gen Background / Published Papers
 
-Some papers related to this project.
-
-------------------------------------------------------------------------
 Comparison of cascade (CMA) and fused (FMA) multiply-adder designs.
 
 > **Latency Sensitive FMA Design,** Sameh Galal, Mark Horowitz
