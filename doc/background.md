@@ -19,7 +19,6 @@
   <br/>[https://vlsiweb.stanford.edu/people/alum/pdf/1211_SamehGalal_FP_Design.pdf](https://vlsiweb.stanford.edu/people/alum/pdf/1211_SamehGalal_FP_Design.pdf)
 
 ------------------------------------------------------------------------
-
 **FPU generator for design space exploration (2013),**
 <br/>*Sameh Galal, Ofer Shacham, JS Brunhaver II, Jing Pu, Artem Vassiliev, and Mark Horowitz*
 <br/>Using FP-Gen to do a scholarly comparison of throughput-optimized vs. latency-sensitive designs.
