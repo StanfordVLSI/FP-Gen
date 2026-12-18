@@ -39,21 +39,13 @@ chip taped out in silicon-on-insulator technology.
 
 
 <!-- ========================================================================
-```
 TRASH/OLD
 
-------------------------------------------------------------------------
 Certain aspects of FMA units built using FP-Gen may be covered by this
 patent...but Google lists the patent status as "expired," so I don't
 know what that means...?
-
 > **Floating-point multiply-add unit using cascade design (2012),**
 <br/>US Patent 8,892,619, Sameh Galal, Mark Horowitz
 <br/>[https://patents.google.com/patent/US8892619B2](https://patents.google.com/patent/US8892619B2)
 
-
-https://scholar.google.com/citations?view_op=view_citation&hl=en&user=idBr3PIAAAAJ&sortby=pubdate&citation_for_view=idBr3PIAAAAJ:dfsIfKJdRG4C
-```
 -->
-
-
