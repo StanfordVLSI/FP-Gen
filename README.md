@@ -6,7 +6,8 @@ It can build and verify pipelined multipliers and/or multiply-add units
 of any given exponent/fraction sizes.
 You can tapeout to GDS with a simple `"make tapeout"` command.
 
-Also see this [user guide](doc/FPGen_user_guide.pdf).
+Also see this [user guide](doc/FPGen_user_guide.pdf) and also some
+[background reading](doc/background.md).
 
 And here is a discussion of competing and related FOSH mul-add projects:
 [doc/related-work.txt](doc/related-work.md).

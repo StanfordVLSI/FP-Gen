@@ -10,7 +10,7 @@ OR JUST:
 ```
 
 Sample tapeout results for various configurations are shown in the table below.
-By default, the tools use 20MHz as their target frequency.
+By default, the tools use 20MHz as their target frequency and Skywater130 as the target process.
 ```
     Config     Critical Path    u^2    Final Checks   RTL->GDS
     --------   -------------  -----   ---------------  -------
@@ -24,7 +24,6 @@ By default, the tools use 20MHz as their target frequency.
     dp-cma     26.2ns 38MHz    237K           LVS DRC   3h18m
     dp-fma     FAILED b/c congestion in OpenROAD.GlobalRouting
 ```
-
 
 #### Notes to self (some of these resources are not available in the repo)
 
