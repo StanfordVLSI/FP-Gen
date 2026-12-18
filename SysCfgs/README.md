@@ -1,20 +1,3 @@
-#### Status
-
-At last check (nov 2026), all configs passed the `"make clean run"` test except for bf-fma00 (unpipelined bfloat FMA):
-```
-  E.g. "make clean run GENESIS_CFG_SCRIPT=SysCfgs/bf-cma.cfg | grep PASS"
-
-  bf-cma     50000: TESTBENCH IS DONE -- TEST PASS
-  sp-cma     48000: TESTBENCH IS DONE -- TEST PASS
-  dp-cma     45000: TESTBENCH IS DONE -- TEST PASS
-  bf-cma00   40000: TESTBENCH IS DONE -- TEST PASS
-
-  bf-fma     47000: TESTBENCH IS DONE -- TEST PASS
-  sp-fma     44000: TESTBENCH IS DONE -- TEST PASS
-  dp-fma     46000: TESTBENCH IS DONE -- TEST PASS
-  bf-fma00   ERROR Cannot find a TEST_PASS file, test must have failed
-```
-
 #### Pre-built config files
 ```
   CMA
@@ -30,8 +13,18 @@ At last check (nov 2026), all configs passed the `"make clean run"` test except 
   bf-fma00.cfg  # Unpipelined 16-bit bfloat FMA
   cma.cfg       # Default CMA with Wallace trees (might be same as dp-cma.cfg?)
 ```
-NOTE: Unpipelined configs generate verilog but are not supported by the current testbench,
-e.g. "make gen" works for these configs, but "make run" will seg fault.
+
+#### Status
+
+At last check (nov 2026), all configs passed the `"make clean run"` test
+except for bf-fma00 (unpipelined bfloat FMA), e.g.:
+```
+  % make clean run GENESIS_CFG_SCRIPT=SysCfgs/bf-cma.cfg | grep PASS
+      bf-cma     50000: TESTBENCH IS DONE -- TEST PASS
+
+  % make clean run GENESIS_CFG_SCRIPT=SysCfgs/bf-fma00.cfg | grep PASS
+      bf-fma00   ERROR Cannot find a TEST_PASS file, test must have failed
+```
 
 #### How to use config files to configure FP-Gen
 Note there are several ways to use the configs and/or otherwise set specific Genesis parameters, e.g.
