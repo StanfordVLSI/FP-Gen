@@ -4,14 +4,18 @@
 FP-Gen is a floating-point multiply-adder generator and testbench.
 It can build and verify pipelined multipliers and/or multiply-add units
 of any given exponent/fraction sizes.
-You can tapeout to GDS with a simple `"make tapeout"` command as described further below.
+You can tapeout to GDS with a simple `"make tapeout"` command.
 
-Also see this [user guide](doc/FPGen_user_guide.pdf).
+Also see this [user guide](doc/FPGen_user_guide.pdf) and also some
+[background reading](doc/background.md).
 
-## QUICK DEMO I: RTL
+And here is a discussion of competing and related FOSH mul-add projects:
+[doc/related-work.txt](doc/related-work.md).
 
-For a quick demo, run the command below. It should very quickly produce a set
-of verilog files `"genesis_{synth,verif}/*.v"` that implement a fast 16-bit
+### QUICK DEMO I: RTL
+
+The command below should very quickly produce a set
+of verilog files `"genesis_{synth,verif}/*.v"` that implement a fast 16-bit 
 bfloat [cascade multiply add unit (CMA)](doc/FPGen_user_guide.pdf) and testbench.
 
 ```
@@ -19,7 +23,7 @@ bfloat [cascade multiply add unit (CMA)](doc/FPGen_user_guide.pdf) and testbench
     make clean gen           # Build the verilog
 ```
 
-## QUICK DEMO II: Verification with VCS or Verilator
+### QUICK DEMO II: Verification with VCS or Verilator
 
 Default verification uses Verilator, a FOSS verilog simulator
 [freely available online](https://www.veripool.org/verilator).
@@ -35,8 +39,7 @@ see the *Environment* section below for more information.
     make clean run SIMULATOR=VCS  # Option 2: Use Synopsys VCS simulator
 ```
 
-
-## QUICK DEMO III: Tapeout
+### QUICK DEMO III: Tapeout
 
 If you have [Docker](https://www.docker.com) installed in your system,
 "`make tapeout`" will install librelane FOSS tools in a docker
@@ -48,12 +51,13 @@ take at least 10-20 minutes to build the default bfloat CMA configuration.
 The final tape will be in a docker container in a directory called something
 like `"my_designs/fpgen/runs/RUN*/final/"` --
 you should be able to find it by doing `"docker ps"` etc.
+
+Also see [doc/0notes-tapeout.md](doc/0notes-tapeout.md).
+
 ```
     make clean tapeout                # Option 1: Build the default pipelined bfloat CMA
-    make clean tapeout SIMULATOR=VCS  # Option 2: Use Synopsys VCS simulator
+    make clean tapeout SIMULATOR=VCS  # Option 2: Use Synopsys VCS simulator instead of Verilator default
 ```
-
-Also see <doc/0notes-tapeout.md>
 
 
 ## DETAILED INFO
@@ -78,7 +82,7 @@ Also see <doc/0notes-tapeout.md>
 _[1] The default configuration is a double-precision 7-cycle FMA (fused mul-add)
 unit with 3-cycle pipelined Wallace-tree Booth-2 multiplier._
 
-Also see <SysCfgs/README.md>
+Also see [SysCfgs/README.md](SysCfgs/README.md).
 
 
 <!--
@@ -99,7 +103,7 @@ You can do this to help prepare your environment:
 Among other things, the script will check to see if you have
 `"Genesis2"` and, if not, will attempt to install it locally for you.
 `"Genesis2"` is based on Perl_5, so you need to have that installed
-on your system. A standard linux environment should already have it..
+on your system---but a standard linux environment should already have it..
 
 Along with `Genesis2`, the generator tool, you'll need at least one other CAD tool
 in your path, a Verilog simulator. We currently support Synopsys `"VCS"` and a FOSS
