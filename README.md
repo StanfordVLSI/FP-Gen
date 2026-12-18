@@ -82,7 +82,7 @@ Also see [doc/0notes-tapeout.md](doc/0notes-tapeout.md).
 _[1] The default configuration is a double-precision 7-cycle FMA (fused mul-add)
 unit with 3-cycle pipelined Wallace-tree Booth-2 multiplier._
 
-Also see <SysCfgs/README.md>
+Also see [SysCfgs/README.md](SysCfgs/README.md).
 
 
 <!--
