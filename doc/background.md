@@ -14,7 +14,7 @@
   <br/>[https://ieeexplore.ieee.org/abstract/document/5483287](https://ieeexplore.ieee.org/abstract/document/5483287)
 
 **Energy Efficient Floating-Point Unit Design (2012),** *Sameh Galal, Stanford University PhD Thesis*
-<br/>Same as above, but with much more detail.
+<br/>Same as above, but like 118 pages instead of ten.
 > [https://stacks.stanford.edu/file/druid:tf297yq9849/sg_thesis_submission-augmented.pdf](https://stacks.stanford.edu/file/druid:tf297yq9849/sg_thesis_submission-augmented.pdf)
   <br/>[https://vlsiweb.stanford.edu/people/alum/pdf/1211_SamehGalal_FP_Design.pdf](https://vlsiweb.stanford.edu/people/alum/pdf/1211_SamehGalal_FP_Design.pdf)
 
