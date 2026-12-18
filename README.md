@@ -103,7 +103,7 @@ You can do this to help prepare your environment:
 Among other things, the script will check to see if you have
 `"Genesis2"` and, if not, will attempt to install it locally for you.
 `"Genesis2"` is based on Perl_5, so you need to have that installed
-on your system. A standard linux environment should already have it..
+on your system---but a standard linux environment should already have it..
 
 Along with `Genesis2`, the generator tool, you'll need at least one other CAD tool
 in your path, a Verilog simulator. We currently support Synopsys `"VCS"` and a FOSS
