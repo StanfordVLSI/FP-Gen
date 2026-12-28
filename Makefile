@@ -1,3 +1,24 @@
+# To see all commands: grep -E '^[a-zA-Z0-9_-]+:[^=].*' Makefile
+
+#HELP------------------------------------------------------------------------
+#HELP 
+#HELP  SUMMARY
+#HELP     source scripts/setup.sh  # Verify requirements and install Genesis if needed
+#HELP     make clean gen           # Build verilog for default chip (16-bit CMA)
+#HELP     make run                 # Test the chip using default simulator (Verilator)
+#HELP     make tapeout             # Build a GDSII tape (must have docker installed)
+#HELP 
+#HELP  EXAMPLE: Build and test 32-bit FMA from scratch, using Synopsys VCS
+#HELP     make clean run  GENESIS_CFG_SCRIPT=SysCfgs/sp-fma.cfg SIMULATOR=VCS
+#HELP 
+#HELP  To see all make options: grep -E '^[a-zA-Z0-9_-]+:[^=].*' Makefile
+#HELP 
+#HELP  ALSO SEE: README.md, SysCfgs/README.md
+#HELP 
+#HELP------------------------------------------------------------------------
+help:
+	@egrep '^#HELP ' Makefile | cut -b 6-
+
 ##############################################################################
 ################ Makefile Definitions
 ################################################################################
@@ -16,7 +37,7 @@ $(warning FPGEN home set to $(DESIGN_HOME))
 
 # RUNDIR is where we are actually running
 RUNDIR := $(realpath ./)
-$(warning Work started at $(RUNDIR)) 
+$(warning Work will begin at $(RUNDIR)) 
 
 # Note the Makefile will probably FAIL if RUNDIR != DESIGN_HOME
 # (FIXME maybe this should be an ERROR!!!)
@@ -87,17 +108,6 @@ GENESIS_CFG_XML	:=
 GENESIS_PARAMS	:=
 GENESIS_CFG_SCRIPT	:=
 
-# If no config script specified, default to bf-cma
-ifeq ($(strip $(GENESIS_CFG_SCRIPT)),)
-    GENESIS_CFG_SCRIPT := SysCfgs/bf-cma.cfg
-    $(warning WARNING: GENESIS_CFG_SCRIPT set to $(GENESIS_CFG_SCRIPT); for native defaults use GENESIS_CFG_SCRIPT=DEFAULT)
-
-# If config script is "DEFAULT", use FP-Gen native parm defaults
-else ifeq ($(strip $(GENESIS_CFG_SCRIPT)),DEFAULT)
-    override GENESIS_CFG_SCRIPT :=
-    $(warning WARNING: GENESIS_CFG_SCRIPT=DEFAULT so we use native defaults for everything)
-endif           
-
 # output xml hierarchy file
 ifndef GENESIS_HIERARCHY
 GENESIS_HIERARCHY := $(FPPRODUCT).xml
@@ -146,9 +156,21 @@ GENESIS_GEN_FLAGS :=	-gen -top $(GENESIS_TOP) 				\
 			-unqstyle numeric                                       \
 			$(GENESIS_CFG)
 
+# If no config script specified, default to bf-cma
+ifeq ($(strip $(GENESIS_CFG_SCRIPT)),)
+    GENESIS_CFG_SCRIPT := SysCfgs/bf-cma.cfg
+    $(warning WARNING: GENESIS_CFG_SCRIPT set to $(GENESIS_CFG_SCRIPT); for native defaults use GENESIS_CFG_SCRIPT=DEFAULT)
+
+# If config script is "DEFAULT", use FP-Gen native parm defaults
+else ifeq ($(strip $(GENESIS_CFG_SCRIPT)),DEFAULT)
+    override GENESIS_CFG_SCRIPT :=
+    $(warning WARNING: GENESIS_CFG_SCRIPT=DEFAULT so we use native defaults for everything)
+else
+    $(warning WARNING: GENESIS_CFG_SCRIPT set to $(GENESIS_CFG_SCRIPT))
+endif
+
 ifneq ($(strip $(GENESIS_CFG_SCRIPT)),)
   GENESIS_GEN_FLAGS	:= $(GENESIS_GEN_FLAGS) -cfg $(GENESIS_CFG_SCRIPT)
-  $(warning WARNING: GENESIS_CFG_SCRIPT set to $(GENESIS_CFG_SCRIPT))
 endif
 ifneq ($(strip $(GENESIS_CFG_XML)),)
   GENESIS_GEN_FLAGS	:= $(GENESIS_GEN_FLAGS) -xml $(GENESIS_CFG_XML)
