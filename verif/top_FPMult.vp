@@ -29,11 +29,31 @@
 //;                            Doc=>"Verification mode determines whether or not ".
 //;                                 "monitors and drivers are on. Possible values ".
 //;                                 "are ON or Off.  !IGNORE!" ); 
+//; 
 //; my $synth_mode = parameter(Name=>'SYNTH_MODE',
 //;                            Val=>'OFF', List=>['ON','OFF'],
 //;                            Doc=>"Synthesis mode determines whether or not ".
 //;                                 "special synthesis constructs are used. ".
 //;                                 "Possible values are ON or Off. !IGNORE! ");
+//; 
+//; my $which_dw = parameter(Name=>'WHICH_DW',
+//;                          Val=>'DWSUB', List=>['DW','DWSUB'],
+//;                          Doc=>"Use Synopsys (DW) or local FOSS (DWSUB) libraries to build the multiplier?".
+//;                               # " (Still uses DW for testbench gold model, though).");  ?? does it tho ??
+//;                               "");
+//; 
+//; # "warn" writes stderr, adds filename and lno (unless warn msg ends w newline)
+//; if (! exists $ENV{SIMULATOR}) { warn "INFO: SIMULATOR environment variable is not set"; }
+//; else                          { warn "INFO: Found env var SIMULATOR=".$ENV{SIMULATOR};  }
+//; 
+//; warn "INFO: Found WHICH_DW=$which_dw";
+//; if ($which_dw eq 'DW') {
+//;     if (! ((exists $ENV{SIMULATOR}) && ($ENV{SIMULATOR} eq 'VCS'))) {
+//;         warn "Warning: WHICH_DW=DW is only allowed when env var SIMULATOR=VCS";
+//;         warn "Warning: Changing to WHICH_DW=DWSUB";
+//;         $which_dw = 'DWSUB';
+//;     }
+//; }
 
 module `mname` ();   
    //; # Generate the DUT here
