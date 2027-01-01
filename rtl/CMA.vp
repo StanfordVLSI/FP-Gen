@@ -47,7 +47,7 @@
 //; # get some values from the top
 //; my $verif_mode = $self->get_top_param('VERIF_MODE'); # Reads this parameter from the top level
 //; my $synth_mode = $self->get_top_param('SYNTH_MODE'); # Reads this parameter from the top level
-//; my $desinware_mode = parameter(Name=>'Designware_MODE',
+//; my $designware_mode = parameter(Name=>'Designware_MODE',
 //;                            Val=>'OFF', List=>['ON','OFF'],
 //;                            Doc=>"Designware mode determines whether or not ".
 //;                                 "designware codes are used instead of our ".
